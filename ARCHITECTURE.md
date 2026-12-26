@@ -7,6 +7,8 @@ flowchart LR
   C[MCP client] -->|bearer token| M["/mcp : 8 tools"]
   U[Web page] -->|SSE| G["/api/chat : Genie agent"]
   U -->|REST| R["/api : cart, orders"]
+  A[Attack Lab page] -->|/api/attacks| X[attacks.py]
+  X -->|real MCP protocol, in process| M
   G <--> L[Gemini, with fallback model]
   G --> Q[guard.py]
   Q -->|real MCP protocol, in process| M
@@ -19,6 +21,16 @@ flowchart LR
 Genie orders food only through `/mcp`, so it has no shortcut around the rules.
 `app/genie/guard.py` adds what only a chat knows (wishes said in this chat, whether the user said
 yes). It can only make things stricter.
+
+## Showing the rules at work
+
+- **Attack Lab** (`app/attacks.py`): six scripts that call `/mcp` directly with a new user and no model
+  or chat guard in between, so a refusal comes from `services.py` alone. It reads the database only
+  to pick a target dish. The verdict is taken from the last real error code.
+- **Blocked dishes:** when every dish the words name is unsafe, `services.py` says why and offers the
+  closest safe one (within the asked limits, then similar name, same restaurant, cuisine, price).
+- **How Genie decided:** the agent sends each step with its measured time, and `timeline.py` lists
+  what was checked from the arguments sent and the result returned. It is not the model's account.
 
 ## Data model
 

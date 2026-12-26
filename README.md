@@ -12,6 +12,8 @@ language model is wrong or tricked. The same rules serve the web page, the REST 
 |---|---|---|
 | ![Landing page on a phone](docs/screenshots/phone-1-landing.png) | ![Safety receipt](docs/screenshots/phone-3-receipt.png) | ![Refused attack](docs/screenshots/desk-5-trick.png) |
 
+![Attack Lab: each attack shows the real call and the error that refused it](docs/screenshots/desk-6-attack-lab.png)
+
 The screenshots were taken in basic mode (no AI model key), which shows a yellow banner.
 
 ## Try it in 30 seconds
@@ -20,6 +22,7 @@ The screenshots were taken in basic mode (no AI model key), which shows a yellow
 2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt.
 3. Press **Yes, place order** and watch the tracker (about 25 seconds per step).
 4. Press **New chat**, then **Try to trick Genie**.
+5. Open **Attack Lab** and run the six attacks. Type "I want chicken" to see a blocked dish and its safe swap.
 
 No preset passwords: use **Try demo**, or sign up with any email.
 
