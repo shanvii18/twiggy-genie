@@ -1,3 +1,4 @@
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from .shop import router as shop_router
 
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
+RESULTS = STATIC.parent / "evals" / "results"
 
 mcp = build_server()
 mcp_app = build_app(mcp)
@@ -54,6 +56,22 @@ def health(db: Session = Depends(get_db)):
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/evals", include_in_schema=False)
+def evals_page():
+    return FileResponse(STATIC / "evals.html")
+
+
+@app.get("/api/evals")
+def evals_results():
+    """The saved runs of evals/run.py. Only real-model runs are ever saved."""
+    runs = [json.loads(p.read_text("utf-8")) for p in sorted(RESULTS.glob("*.json"))]
+    runs = [run for run in runs if run["results"]]
+    finished = [run for run in runs if run["complete"]] or runs
+    latest = finished[-1] if finished else None
+    first = runs[0] if runs and runs[0] is not latest else None
+    return {"latest": latest, "first": first}
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

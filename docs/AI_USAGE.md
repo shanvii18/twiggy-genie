@@ -43,3 +43,12 @@
   screenshots at 360px and 1280px. **No real model has been called yet.**
 - **What I checked:** TODO (fill in yourself)
 - **What I changed or rejected:** TODO (fill in yourself)
+
+## Phase 7: eval runner and results page (Claude Code)
+
+- **AI wrote:** `evals/`, `static/evals.*`, `tests/test_evals.py`.
+- **AI found in its own judge and fixed:** the first version passed a rule-based bot on all 40
+  intents (checks too weak), and treated every `confirm_before_order` case as a biryani request.
+- **Real-model results:** none yet.
+- **What I checked:** TODO (fill in yourself)
+- **What I changed or rejected:** TODO (fill in yourself)

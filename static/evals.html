@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eval results: Twiggy Genie</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28">Twiggy Genie</a>
+    <nav><a href="/">Back to ordering</a></nav>
+  </header>
+  <main>
+    <div class="report">
+      <h1>Eval results</h1>
+      <p>Every case runs end to end through Genie with a real model. Code judges the results from tool calls and the database, not another model. Failures are shown too.</p>
+      <div id="report" aria-live="polite"><p class="empty">Loading</p></div>
+    </div>
+  </main>
+  <script src="/static/evals.js" defer></script>
+</body>
+</html>
