@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from .auth import router as auth_router
 from .db import get_db
 from .errors import ServiceError
+from .genie.routes import router as genie_router
 from .mcp_server import build_app, build_server
 from .middleware import RequestLog
 from .models import Dish, Restaurant
@@ -31,6 +32,7 @@ app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
 app.add_middleware(RequestLog)
 app.include_router(auth_router)
 app.include_router(shop_router)
+app.include_router(genie_router)
 
 
 @app.exception_handler(ServiceError)

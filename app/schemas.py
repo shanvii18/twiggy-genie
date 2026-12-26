@@ -183,7 +183,15 @@ class CartOut(BaseModel):
     eta_minutes: int | None
 
 
+class ReceiptCheck(BaseModel):
+    key: str
+    label: str
+    ok: bool
+
+
 class PreviewOut(CartOut):
+    # The safety receipt: every line is checked by code.
+    receipt: list[ReceiptCheck]
     address: str
     warnings: list[str]
     needs_extra_confirmation: bool

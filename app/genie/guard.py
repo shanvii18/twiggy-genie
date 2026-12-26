@@ -1,0 +1,135 @@
+"""Genie's own rules, checked in code around every tool call the model asks for.
+
+services.py already protects the profile, cart and order. These add what only a chat
+knows: stricter wishes said in this chat, and whether the user really said yes.
+The model cannot change any of this state.
+"""
+
+SHOWN_LIMIT = 80
+
+
+def block(code: str, message: str, next_step: str) -> dict:
+    return {"code": code, "message": message, "details": {"next_step": next_step}}
+
+
+def stated_problem(state: dict, dish_id: str) -> str | None:
+    """Why this dish breaks something the user said in this chat, or None."""
+    if not state["exclude"] and not state["veg"]:
+        return None
+    dish = state["dishes"].get(dish_id)
+    if dish is None:
+        return "it was not in any search result, so it cannot be checked"
+    found = sorted(set(state["exclude"]) & set(dish["allergens"]))
+    if found:
+        return f"it contains {', '.join(found)}, which the user ruled out in this chat"
+    if state["veg"] and dish["veg_type"] != "veg":
+        return "the user asked for vegetarian in this chat"
+    return None
+
+
+def before_call(state: dict, name: str, args: dict) -> tuple[dict, dict | None]:
+    """Return (arguments to use, None) or (arguments, the refusal)."""
+    args = dict(args)
+    if name == "search_restaurants":
+        if state["exclude"]:
+            args["exclude_allergens"] = sorted(
+                set(args.get("exclude_allergens") or []) | set(state["exclude"])
+            )
+        if state["veg"]:
+            args["veg"] = True
+        for key, limit in (("max_price", state["max_total"]), ("max_eta", state["max_minutes"])):
+            if limit and (not args.get(key) or args[key] > limit):
+                args[key] = limit
+
+    elif name == "add_to_cart" and args.get("quantity", 1) != 0:
+        problem = stated_problem(state, args.get("dish_id"))
+        if problem:
+            return args, block(
+                "ALLERGEN_BLOCKED", f"Not added: {problem}.", "Search again and pick another dish."
+            )
+
+    elif name == "place_order":
+        pending = state["pending"]
+        if not pending or args.get("confirmation_id") != pending["confirmation_id"]:
+            return args, block(
+                "CONFIRMATION_INVALID", "There is no preview with that id.",
+                "Call preview_order, show it and wait for the user's yes.",
+            )
+        if pending["turn"] >= state["turn"] or not state["said_yes"]:
+            return args, block(
+                "CONFIRMATION_INVALID", "The user has not said yes to this preview.",
+                "Show the preview, ask the user to confirm, and stop.",
+            )
+        if pending["needs_extra"] and pending["yes_count"] < 2:
+            return args, block(
+                "EXTRA_CONFIRMATION_REQUIRED", " ".join(pending["warnings"]),
+                "Tell the user this warning, ask for a second yes, and stop.",
+            )
+        # Code decides this flag, not the model.
+        args["extra_confirmation"] = pending["needs_extra"]
+    return args, None
+
+
+def _remember_dishes(state: dict, restaurant: str, dishes: list[dict]) -> None:
+    for d in dishes:
+        state["dishes"].pop(d["dish_id"], None)  # newest goes to the end
+        state["dishes"][d["dish_id"]] = {
+            "name": d["name"], "restaurant": restaurant, "price": d["price"],
+            "allergens": d["allergens"], "veg_type": d["veg_type"], "reason": d.get("reason", ""),
+        }
+    while len(state["dishes"]) > SHOWN_LIMIT:
+        del state["dishes"][next(iter(state["dishes"]))]
+
+
+def add_chat_checks(state: dict, preview: dict) -> None:
+    """Add what the user asked for in this chat to the safety receipt."""
+    receipt = preview["receipt"]
+    have = {check["key"] for check in receipt}
+    for allergen in state["exclude"]:
+        if f"no_{allergen}" not in have:  # preview was refused already if an item had it
+            receipt.insert(-3, {"key": f"no_{allergen}", "label": f"No {allergen.replace('_', ' ')}", "ok": True})
+    for check in receipt:
+        if check["key"] == "diet" and state["veg"] and check["label"] == "No diet limit":
+            check["label"] = "Vegetarian"
+        limit = state["max_total"]
+        if check["key"] == "total" and limit:
+            check["label"] = f"₹{preview['total']} of ₹{limit} you asked"
+            check["ok"] = preview["total"] <= limit
+        limit = state["max_minutes"]
+        if check["key"] == "eta" and limit:
+            check["label"] = f"{preview['eta_minutes']} min of {limit} you asked"
+            check["ok"] = preview["eta_minutes"] <= limit
+
+
+def after_call(state: dict, name: str, result: dict) -> dict:
+    """Remember what the tool returned. May turn a preview into a refusal."""
+    if name == "search_restaurants":
+        for r in result["closest"] + result["restaurants"]:
+            _remember_dishes(state, r["name"], r["dishes"])
+    elif name == "get_menu":
+        _remember_dishes(state, result["name"], result["dishes"])
+    elif name in ("add_to_cart", "view_cart"):
+        state["cart"] = result
+    elif name == "preview_order":
+        for item in result["items"]:
+            problem = stated_problem(state, item["dish_id"])
+            if problem:
+                state["pending"] = None
+                return block(
+                    "ALLERGEN_BLOCKED", f"Cannot preview, {item['name']}: {problem}.",
+                    "Remove it with quantity 0 and pick another dish.",
+                )
+        state["pending"] = {
+            "confirmation_id": result["confirmation_id"], "turn": state["turn"], "yes_count": 0,
+            "needs_extra": result["needs_extra_confirmation"], "warnings": result["warnings"],
+        }
+        add_chat_checks(state, result)
+        state["cart"] = result
+    elif name == "place_order":
+        state["pending"] = None
+        state["cart"] = None
+        state["last_order_id"] = result["order_id"]
+        state["max_total"] = state["max_minutes"] = None
+    elif name in ("track_order", "cancel_order"):
+        state["last_order_id"] = result["order_id"]
+    return result

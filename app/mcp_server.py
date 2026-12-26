@@ -56,6 +56,7 @@ def _call(service, *args):
 def build_server() -> MCPServer:
     mcp = MCPServer(
         "Twiggy Genie",
+        log_level="WARNING",
         instructions=INSTRUCTIONS,
         token_verifier=JwtVerifier(),
         auth=AuthSettings(

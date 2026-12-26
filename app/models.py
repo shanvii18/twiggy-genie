@@ -99,3 +99,17 @@ class OrderItem(Base):
     name: Mapped[str] = mapped_column(String(200))
     price: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer)
+
+
+class Conversation(Base):
+    """What Genie remembers for one user: recent messages, dishes shown, pending preview."""
+
+    __tablename__ = "conversations"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    data: Mapped[dict] = mapped_column(JSON)
+
+
+class LlmUsage(Base):
+    __tablename__ = "llm_usage"
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer)

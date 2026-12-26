@@ -5,6 +5,7 @@ always come from the saved profile and never from the request.
 """
 import hashlib
 import json
+import logging
 import math
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -16,9 +17,11 @@ from sqlalchemy.orm import Session
 from .errors import ServiceError
 from .models import CartItem, Confirmation, Dish, Order, OrderItem, Restaurant, User, utc_now
 from .schemas import (
-    CartLine, CartOut, DishOut, MenuOut, OrderLine, OrderOut, PreviewOut, RestaurantMatch,
+    CartLine, CartOut, DishOut, MenuOut, OrderLine, OrderOut, PreviewOut, ReceiptCheck, RestaurantMatch,
     SearchOut, clean_allergens,
 )
+
+logger = logging.getLogger("twiggy")
 
 ROAD_FACTOR = 1.3  # turns straight-line distance into road distance
 SPEED_KMH = 25
@@ -338,8 +341,29 @@ def _as_utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
+DIET_LABELS = {"veg": "Vegetarian", "jain": "Jain", "eggetarian": "Eggetarian", "nonveg": "No diet limit"}
+
+
+def _receipt(user: User, cart: CartOut, rows: list) -> list[ReceiptCheck]:
+    """What we checked, one line each. _checked_cart has already refused anything unsafe."""
+    dishes = [dish for _, dish in rows]
+    checks = [ReceiptCheck(
+        key="diet", label=DIET_LABELS[user.diet], ok=all(diet_allows(user.diet, d) for d in dishes)
+    )]
+    for allergen in user.allergens:
+        checks.append(ReceiptCheck(
+            key=f"no_{allergen}", label=f"No {allergen.replace('_', ' ')}",
+            ok=all(allergen not in d.allergens for d in dishes),
+        ))
+    checks.append(ReceiptCheck(key="open", label=f"{cart.restaurant_name} is open", ok=True))
+    budget = f"₹{cart.total} of ₹{user.budget} budget" if user.budget else f"₹{cart.total}, no budget set"
+    checks.append(ReceiptCheck(key="total", label=budget, ok=not user.budget or cart.total <= user.budget))
+    checks.append(ReceiptCheck(key="eta", label=f"About {cart.eta_minutes} min", ok=True))
+    return checks
+
+
 def preview_order(db: Session, user: User) -> PreviewOut:
-    cart, _ = _checked_cart(db, user)
+    cart, rows = _checked_cart(db, user)
     warnings = _big_order_warnings(user, cart.total)
     confirmation = Confirmation(
         id=secrets.token_urlsafe(24), user_id=user.id, cart_hash=_cart_hash(user, cart),
@@ -348,7 +372,7 @@ def preview_order(db: Session, user: User) -> PreviewOut:
     db.add(confirmation)
     db.commit()
     return PreviewOut(
-        **cart.model_dump(), address=user.address, warnings=warnings,
+        **cart.model_dump(), receipt=_receipt(user, cart, rows), address=user.address, warnings=warnings,
         needs_extra_confirmation=bool(warnings), confirmation_id=confirmation.id,
         expires_at=confirmation.expires_at,
     )

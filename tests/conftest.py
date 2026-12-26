@@ -14,6 +14,7 @@ os.environ["GEMINI_API_KEY"] = ""
 os.environ["LLM_PROVIDER"] = "fake"
 # Tests make many users from one address.
 os.environ["EVAL_TOKEN_PER_MINUTE"] = "100000"
+os.environ["CHAT_PER_MINUTE"] = "100000"
 
 import pytest
 from fastapi.testclient import TestClient

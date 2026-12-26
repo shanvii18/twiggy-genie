@@ -12,6 +12,7 @@ from collections import defaultdict, deque
 
 logger = logging.getLogger("twiggy")
 logger.setLevel(logging.INFO)
+logger.propagate = False  # or every line is printed twice
 if not logger.handlers:
     logger.addHandler(logging.StreamHandler())
 
