@@ -52,13 +52,16 @@ npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport 
 
 ```json
 {"mcpServers": {"twiggy": {"command": "npx",
-  "args": ["mcp-remote", "http://localhost:8000/mcp", "--header", "Authorization: Bearer TOKEN"]}}}
+  "args": ["-y", "mcp-remote", "http://localhost:8000/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+  "env": {"AUTH_HEADER": "Bearer TOKEN"}}}}
 ```
+
+The **Connect your AI** page (`/connect`) makes a test token and fills these in with the real address.
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`,
 `place_order`, `track_order`, `cancel_order`.
 
-Checked with MCP Inspector on a local server. The Cursor and Claude Desktop settings above have not been tried yet.
+Checked on a local server: MCP Inspector, and the Claude Desktop `mcp-remote` command, both list the 8 tools. Neither Claude Desktop nor Cursor itself has been tried yet.
 
 ## Run it locally
 

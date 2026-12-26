@@ -157,3 +157,8 @@ td.fail { color: var(--bad); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* connect page */
+.snippet { margin: 1rem 0; }
+.snippet pre { background: var(--ink); color: #fbf5ec; border-radius: 10px; padding: .75rem; margin: 0 0 .75rem; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.top nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }

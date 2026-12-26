@@ -60,6 +60,11 @@ def home():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/connect", include_in_schema=False)
+def connect_page():
+    return FileResponse(STATIC / "connect.html")
+
+
 @app.get("/evals", include_in_schema=False)
 def evals_page():
     return FileResponse(STATIC / "evals.html")

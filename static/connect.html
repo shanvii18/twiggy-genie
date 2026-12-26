@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect your AI: Twiggy Genie</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28"><span>Twiggy Genie</span></a>
+    <nav><a href="/">Order</a><a href="/connect" aria-current="page">Connect your AI</a><a href="/evals">Evals</a></nav>
+  </header>
+  <main>
+    <div class="report">
+      <h1>Order from your own AI</h1>
+      <p>Twiggy Genie is an MCP server. Make a test user, copy one block into your AI client, and ask it for food.</p>
+      <p class="fine">The test user is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget.</p>
+      <p><button class="primary big" id="make">Create my test token</button></p>
+      <p class="error" id="error" role="alert"></p>
+      <div id="setup" hidden></div>
+    </div>
+  </main>
+  <script src="/static/connect.js" defer></script>
+</body>
+</html>
