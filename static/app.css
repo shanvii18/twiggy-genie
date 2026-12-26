@@ -201,6 +201,7 @@ td.fail { color: var(--bad); font-weight: 600; }
 @keyframes ride { from { left: calc(var(--from) * (100% - 56px)); } }
 
 .report h1 { color: var(--chili); }
+.top nav .restart { background: var(--marigold); color: #231a13; font-weight: 700; min-height: 32px; padding: .2rem .7rem; }
 .attack, .snippet { border-width: 2px; }
 
 @media (max-width: 860px) {

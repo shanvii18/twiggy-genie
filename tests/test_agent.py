@@ -427,3 +427,11 @@ def test_the_model_cannot_remove_a_dish_nobody_asked_to_remove(client, new_user,
     model.script = [tool("add_to_cart", dish_id="D0001", quantity=0), text("ok")]
     say(client, user, "remove the dosa")
     assert not cart_of(client, user)["items"]
+
+
+def test_start_over_forgets_the_chat_and_empties_the_cart(client, new_user, model):
+    user = new_user()
+    previewed(client, model, user)
+    assert client.delete("/api/chat", headers=user).status_code == 204
+    assert client.get("/api/chat", headers=user).json() == {"history": [], "last_order_id": None}
+    assert cart_of(client, user)["items"] == []

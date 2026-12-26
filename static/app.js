@@ -406,6 +406,11 @@ $("new-chat-btn").addEventListener("click", async () => {
   try {
     await api("/api/chat", { method: "DELETE" });
     pinned = null;
+    following = null; // stops the old order from drawing itself again
+    lastStage = 0;
+    $("order-card").hidden = true;
+    $("message").value = "";
+    closeSheet();
     await showApp();
   } catch (error) { problem(error.message); }
 });

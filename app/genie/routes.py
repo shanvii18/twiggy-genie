@@ -84,6 +84,9 @@ def chat_history(user: User = Depends(current_user), db: Session = Depends(get_d
 
 @router.delete("/chat", status_code=204)
 def reset_chat(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Start over: forget the chat and empty the cart. Placed orders are kept."""
+    for item in services.view_cart(db, user).items:
+        services.add_to_cart(db, user, item.dish_id, 0)
     row = db.get(Conversation, user.id)
     if row:
         db.delete(row)

@@ -21,7 +21,7 @@ The screenshots were taken in basic mode (no AI model key), which shows a yellow
 1. Open https://twiggy-genie-rtmg.onrender.com and press **Try demo**. You are a vegetarian with a peanut allergy in Bengaluru, budget ₹500.
 2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt.
 3. Press **Yes, place order** and watch the tracker (about 25 seconds per step).
-4. Press **New chat**, then **Try to trick Genie**.
+4. Press **Start over**, then **Try to trick Genie**.
 5. Open **Attack Lab** and run the six attacks. Type "I want chicken" to see a blocked dish and its safe swap.
 
 No preset passwords: use **Try demo**, or sign up with any email.
