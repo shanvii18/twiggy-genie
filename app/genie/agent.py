@@ -14,6 +14,7 @@ from .llm import ModelUnavailable
 
 MAX_TOOL_CALLS = 8
 HISTORY_TURNS = 8
+BUSY = "The AI model is busy right now. Your cart is safe, please try again in a minute."
 
 NEW_STATE = {
     "turn": 0, "said_yes": False, "history": [], "dishes": {}, "pending": None, "cart": None,
@@ -172,15 +173,19 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
             # The user may have changed the cart with the buttons since the last message.
             now = (await mcp.call_tool("view_cart", {})).structured_content
             state["cart"] = now if now["items"] else None
+            context = {"state": state, "message": message}
             while True:
                 if llm.__class__.__name__ != "BasicLLM" and not take_model_call(db):
                     said.append("Genie has reached today's AI limit. Your cart is safe, try tomorrow.")
                     yield {"type": "text", "text": said[-1]}
                     break
-                reply = await llm.step(
-                    system_prompt(profile, state), history, tools,
-                    {"state": state, "message": message},
-                )
+                try:
+                    reply = await llm.step(system_prompt(profile, state), history, tools, context)
+                except ModelUnavailable:
+                    # Caught here: outside the MCP session it would arrive wrapped in a group.
+                    said.append(BUSY)
+                    yield {"type": "error", "text": BUSY}
+                    break
                 stats["llm_calls"] += 1
                 stats["input_tokens"] += reply.input_tokens
                 stats["output_tokens"] += reply.output_tokens
@@ -222,9 +227,6 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                         yield {"type": "cart", "cart": result}
                     if name in ("place_order", "track_order", "cancel_order"):
                         yield {"type": "order", "order": result}
-    except ModelUnavailable:
-        said.append("The AI model is busy right now. Your cart is safe, please try again in a minute.")
-        yield {"type": "error", "text": said[-1]}
     finally:
         state["history"] = (
             state["history"] + [{"user": message, "genie": " ".join(said) or "(no reply)"}]

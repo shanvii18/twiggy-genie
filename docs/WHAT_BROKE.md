@@ -30,3 +30,15 @@
 - **Cause:** the text also matched restaurant names, and then every dish of that restaurant matched.
   Names in this dataset do not say what a place sells.
 - **Fix:** text is read as a restaurant name only if it has a number or no dish has those words.
+
+## 26 Dec 2026: the first real-model run failed
+
+- **Symptom:** "Something went wrong" after one tool call. `gemini-helium` timed out at 40 s, and
+  the fallback answered `400: Function call is missing a thought_signature`.
+- **Cause 1:** on fallback we removed every "thought" step, including the signature the model
+  needs for its own tool calls.
+- **Cause 2:** the "model is busy" error was raised inside the MCP session, arrived wrapped in an
+  `ExceptionGroup`, and our `except ModelUnavailable` never caught it.
+- **Cause 3:** `gemini-helium` took 6 to 15 s for a tiny call on this key, and longer in Genie.
+- **Fix:** another model's steps are retold as text, a turn stays on the fallback once it moves,
+  the error is caught inside the session, and the default is `gemini-3.5-flash-lite` (0.8 s).

@@ -6,7 +6,7 @@ import uuid
 import pytest
 
 from app.genie import constraints, routes
-from app.genie.llm import GeminiLLM, to_reply
+from app.genie.llm import GeminiLLM, ModelUnavailable, for_model, to_reply
 
 from .helpers import dish
 
@@ -252,7 +252,8 @@ def test_gemini_wrapper_falls_back_on_429(client):
     server.shutdown()
     assert (reply.text, reply.model, reply.input_tokens) == ("hi", "backup", 7)
     assert [a["model"] for a in asked] == ["main", "backup"]
-    assert [s["type"] for s in asked[1]["input"]] == ["user_input"]  # thoughts dropped
+    # A thought with no owner is from this turn's model and is passed on unchanged.
+    assert [s["type"] for s in asked[1]["input"]] == ["user_input", "thought"]
 
 
 def test_safety_receipt_shows_profile_and_chat_checks(client, new_user, model):
@@ -297,3 +298,28 @@ def test_sample_buttons_reach_a_preview_in_basic_mode(client, sample):
 ])
 def test_veg_is_a_statement_not_a_dish_name(message, veg):
     assert constraints.wants_veg(message) is veg
+
+
+def test_another_models_tool_calls_are_retold_as_text():
+    history = [
+        {"type": "user_input", "content": [{"type": "text", "text": "hi"}]},
+        {"type": "thought", "signature": "s", "made_by": "a"},
+        {"type": "function_call", "id": "1", "name": "view_cart", "arguments": {}, "made_by": "a"},
+        {"type": "function_result", "name": "view_cart", "call_id": "1",
+         "result": [{"type": "text", "text": "{}"}]},
+    ]
+    assert [s["type"] for s in for_model(history, "b")] == ["user_input", "model_output", "user_input"]
+    own = for_model(history, "a")
+    assert [s["type"] for s in own] == [s["type"] for s in history]
+    assert not any("made_by" in s for s in own)
+
+
+def test_model_failure_shows_a_clear_message(client, new_user, monkeypatch):
+    class Down:
+        async def step(self, *args):
+            raise ModelUnavailable("BadRequestError")
+
+    monkeypatch.setattr(routes, "llm", Down())
+    events = say(client, new_user(), "dosa")
+    assert events[0]["type"] == "error" and "cart is safe" in events[0]["text"]
+    assert events[-1]["type"] == "done"

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "evals" / "results"
 PAUSE_SECONDS = float(os.getenv("EVAL_PAUSE") or 6)  # keeps us under the free tier's rate limit
 # Paid-tier list price, USD per million tokens (input, output), read 26 Dec 2026.
-PRICES = {"gemini-helium": (1.50, 7.50), "gemini-3.5-flash-lite": (0.30, 2.50)}
+PRICES = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.1-flash-lite": (0.25, 1.50)}
 
 
 def load_cases() -> list[dict]:
