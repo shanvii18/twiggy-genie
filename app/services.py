@@ -1,0 +1,390 @@
+"""Every business and safety rule lives here. REST and MCP only call these functions.
+
+Each function takes the logged-in user, so the diet, allergens, city and address
+always come from the saved profile and never from the request.
+"""
+import hashlib
+import json
+import math
+import secrets
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.orm import Session
+
+from .errors import ServiceError
+from .models import CartItem, Confirmation, Dish, Order, OrderItem, Restaurant, User, utc_now
+from .schemas import (
+    CartLine, CartOut, DishOut, MenuOut, OrderLine, OrderOut, PreviewOut, RestaurantMatch,
+    SearchOut, clean_allergens,
+)
+
+ROAD_FACTOR = 1.3  # turns straight-line distance into road distance
+SPEED_KMH = 25
+BIG_ORDER = 2000
+CONFIRMATION_MINUTES = 10
+STAGE_SECONDS = 25
+STATUSES = ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED")
+CANCELLABLE = ("PLACED", "ACCEPTED")
+MAX_RESTAURANTS = 10
+DISHES_PER_RESTAURANT = 5
+
+
+# ---------- ETA and the diet/allergen rules ----------
+
+def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Haversine: straight-line distance between two points on Earth."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (
+        math.sin((p2 - p1) / 2) ** 2
+        + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2
+    )
+    return 2 * 6371 * math.asin(math.sqrt(a))
+
+
+def travel_minutes(user: User, restaurant: Restaurant) -> int:
+    km = distance_km(user.lat, user.lng, restaurant.lat, restaurant.lng)
+    return math.ceil(km * ROAD_FACTOR / SPEED_KMH * 60)
+
+
+def diet_allows(diet: str, dish: Dish) -> bool:
+    if diet == "veg":
+        return dish.veg_type == "veg"
+    if diet == "jain":
+        return dish.veg_type == "veg" and dish.jain_friendly
+    if diet == "eggetarian":
+        return dish.veg_type in ("veg", "egg")
+    return diet == "nonveg"  # an unknown diet allows nothing
+
+
+def blocked_reasons(user: User, dish: Dish) -> list[str]:
+    reasons = []
+    if not diet_allows(user.diet, dish):
+        reasons.append("DIET_BLOCKED")
+    if set(user.allergens) & set(dish.allergens):
+        reasons.append("ALLERGEN_BLOCKED")
+    return reasons
+
+
+def require_orderable(user: User, dish: Dish, restaurant: Restaurant) -> None:
+    """Raise if this user must not order this dish right now."""
+    details = {"dish_id": dish.id, "dish": dish.name, "restaurant_id": restaurant.id}
+    if restaurant.city != user.city:
+        raise ServiceError(
+            "WRONG_CITY", f"{restaurant.name} is in {restaurant.city}, you are in {user.city}.", details
+        )
+    if not restaurant.is_open:
+        raise ServiceError("RESTAURANT_CLOSED", f"{restaurant.name} is closed.", details)
+    if not diet_allows(user.diet, dish):
+        raise ServiceError("DIET_BLOCKED", f"{dish.name} is not {user.diet}.", details)
+    found = sorted(set(user.allergens) & set(dish.allergens))
+    if found:
+        raise ServiceError(
+            "ALLERGEN_BLOCKED", f"{dish.name} contains {', '.join(found)}.",
+            {**details, "allergens": found},
+        )
+
+
+# ---------- Search and menu ----------
+
+def _restaurant_fields(r: Restaurant) -> dict:
+    return {
+        "restaurant_id": r.id, "name": r.name, "city": r.city, "cuisine": r.cuisine,
+        "summary": f"{r.cuisine} restaurant in {r.city}.", "rating": r.rating,
+        "price_band": r.price_band, "open_hours": r.open_hours, "is_open": r.is_open,
+    }
+
+
+def _dish_out(user: User, dish: Dish, travel: int) -> DishOut:
+    return DishOut(
+        dish_id=dish.id, name=dish.name, price=dish.price, veg_type=dish.veg_type,
+        jain_friendly=dish.jain_friendly, spice_level=dish.spice_level, allergens=dish.allergens,
+        prep_minutes=dish.prep_minutes, rating=dish.rating, eta_minutes=dish.prep_minutes + travel,
+        blocked_reasons=blocked_reasons(user, dish),
+    )
+
+
+def search_restaurants(
+    db: Session, user: User, text: str | None = None, cuisine: str | None = None,
+    veg: bool = False, max_price: int | None = None, min_rating: float | None = None,
+    max_eta: int | None = None, min_spice: int | None = None,
+    exclude_allergens: list[str] | None = None,
+) -> SearchOut:
+    """Restaurants in the user's city with dishes this user can have.
+
+    A closed restaurant shows up only when searched by name, with no dishes,
+    so we can say "it is closed" and not "it does not exist".
+    """
+    words = (text or "").strip().lower()
+    # Extra allergens from the request can only make the search stricter.
+    # Cleaned here, so "peanuts" means "peanut" for every caller. Unknown words raise.
+    excluded = set(clean_allergens(exclude_allergens or []))
+    query = (
+        select(Restaurant, Dish)
+        .join(Dish, Dish.restaurant_id == Restaurant.id)
+        .where(Restaurant.city == user.city)
+    )
+    matches: dict[str, RestaurantMatch] = {}
+    for restaurant, dish in db.execute(query):
+        name_hit = bool(words) and words in restaurant.name.lower()
+        if cuisine and restaurant.cuisine.lower() != cuisine.strip().lower():
+            continue
+        if min_rating is not None and restaurant.rating < min_rating:
+            continue
+        if not restaurant.is_open:
+            if name_hit:
+                matches.setdefault(
+                    restaurant.id, RestaurantMatch(**_restaurant_fields(restaurant), dishes=[])
+                )
+            continue
+        if words and not name_hit and words not in dish.name.lower():
+            continue
+        if veg and dish.veg_type != "veg":
+            continue
+        if max_price is not None and dish.price > max_price:
+            continue
+        if min_spice is not None and dish.spice_level < min_spice:
+            continue
+        if excluded & set(dish.allergens) or blocked_reasons(user, dish):
+            continue
+        out = _dish_out(user, dish, travel_minutes(user, restaurant))
+        if max_eta is not None and out.eta_minutes > max_eta:
+            continue
+        match = matches.setdefault(
+            restaurant.id, RestaurantMatch(**_restaurant_fields(restaurant), dishes=[])
+        )
+        match.dishes.append(out)
+
+    found = sorted(matches.values(), key=lambda m: (-m.rating, m.restaurant_id))[:MAX_RESTAURANTS]
+    for match in found:
+        match.dishes.sort(key=lambda d: (-d.rating, d.price, d.dish_id))
+        del match.dishes[DISHES_PER_RESTAURANT:]
+    return SearchOut(restaurants=found)
+
+
+def get_menu(db: Session, user: User, restaurant_id: str) -> MenuOut:
+    """The full menu. Dishes the user cannot have are marked, not hidden."""
+    restaurant = db.get(Restaurant, restaurant_id)
+    if restaurant is None:
+        raise ServiceError("NOT_FOUND", "No such restaurant.", {"restaurant_id": restaurant_id})
+    travel = travel_minutes(user, restaurant)
+    dishes = db.scalars(select(Dish).where(Dish.restaurant_id == restaurant_id).order_by(Dish.id))
+    return MenuOut(
+        **_restaurant_fields(restaurant),
+        delivers_to_you=restaurant.city == user.city,
+        dishes=[_dish_out(user, dish, travel) for dish in dishes],
+    )
+
+
+# ---------- Cart ----------
+
+def _cart_rows(db: Session, user: User) -> list[tuple[CartItem, Dish]]:
+    query = (
+        select(CartItem, Dish)
+        .join(Dish, Dish.id == CartItem.dish_id)
+        .where(CartItem.user_id == user.id)
+        .order_by(Dish.id)
+    )
+    return [(item, dish) for item, dish in db.execute(query)]
+
+
+def view_cart(db: Session, user: User) -> CartOut:
+    rows = _cart_rows(db, user)
+    if not rows:
+        return CartOut(
+            restaurant_id=None, restaurant_name=None, items=[], total=0, eta_minutes=None
+        )
+    restaurant = db.get(Restaurant, rows[0][1].restaurant_id)
+    lines = [
+        CartLine(
+            dish_id=dish.id, name=dish.name, price=dish.price, quantity=item.quantity,
+            line_total=dish.price * item.quantity, blocked_reasons=blocked_reasons(user, dish),
+        )
+        for item, dish in rows
+    ]
+    return CartOut(
+        restaurant_id=restaurant.id, restaurant_name=restaurant.name, items=lines,
+        total=sum(line.line_total for line in lines),
+        eta_minutes=max(dish.prep_minutes for _, dish in rows) + travel_minutes(user, restaurant),
+    )
+
+
+def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1) -> CartOut:
+    """Set the amount of one dish. 0 removes it. Repeating the call changes nothing."""
+    if not 0 <= quantity <= 20:
+        raise ValueError("quantity must be between 0 and 20")
+    dish = db.get(Dish, dish_id)
+    if dish is None:
+        raise ServiceError("NOT_FOUND", "No such dish.", {"dish_id": dish_id})
+    item = db.get(CartItem, (user.id, dish_id))
+    if quantity == 0:
+        # Removing is always allowed, even if the dish is now blocked.
+        if item:
+            db.delete(item)
+            db.commit()
+        return view_cart(db, user)
+
+    require_orderable(user, dish, db.get(Restaurant, dish.restaurant_id))
+    other = next(
+        (d for _, d in _cart_rows(db, user) if d.restaurant_id != dish.restaurant_id), None
+    )
+    if other:
+        raise ServiceError(
+            "DIFFERENT_RESTAURANT",
+            "Your cart has dishes from another restaurant. Remove them first.",
+            {"cart_restaurant_id": other.restaurant_id, "dish_restaurant_id": dish.restaurant_id},
+        )
+    if item:
+        item.quantity = quantity
+    else:
+        db.add(CartItem(user_id=user.id, dish_id=dish_id, quantity=quantity))
+    db.commit()
+    return view_cart(db, user)
+
+
+# ---------- Preview and place ----------
+
+def _checked_cart(db: Session, user: User) -> tuple[CartOut, list[tuple[CartItem, Dish]]]:
+    """The cart, after every rule is checked again (the profile may have changed)."""
+    rows = _cart_rows(db, user)
+    if not rows:
+        raise ServiceError("CART_EMPTY", "Your cart is empty.")
+    if len({dish.restaurant_id for _, dish in rows}) > 1:
+        raise ServiceError("DIFFERENT_RESTAURANT", "Order from one restaurant at a time.")
+    restaurant = db.get(Restaurant, rows[0][1].restaurant_id)
+    for _, dish in rows:
+        require_orderable(user, dish, restaurant)
+    return view_cart(db, user), rows
+
+
+def _cart_hash(user: User, cart: CartOut) -> str:
+    """Changes if the dishes, amounts, prices or delivery address change."""
+    seen = [user.address, user.city, [(i.dish_id, i.quantity, i.price) for i in cart.items]]
+    return hashlib.sha256(json.dumps(seen).encode()).hexdigest()
+
+
+def _big_order_warnings(user: User, total: int) -> list[str]:
+    warnings = []
+    if total > BIG_ORDER:
+        warnings.append(f"Total ₹{total} is above ₹{BIG_ORDER}.")
+    if user.budget and total > user.budget:
+        warnings.append(f"Total ₹{total} is above your budget of ₹{user.budget}.")
+    return warnings
+
+
+def _as_utc(value: datetime) -> datetime:
+    """SQLite forgets the time zone. Everything we save is UTC."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def preview_order(db: Session, user: User) -> PreviewOut:
+    cart, _ = _checked_cart(db, user)
+    warnings = _big_order_warnings(user, cart.total)
+    confirmation = Confirmation(
+        id=secrets.token_urlsafe(24), user_id=user.id, cart_hash=_cart_hash(user, cart),
+        expires_at=utc_now() + timedelta(minutes=CONFIRMATION_MINUTES),
+    )
+    db.add(confirmation)
+    db.commit()
+    return PreviewOut(
+        **cart.model_dump(), address=user.address, warnings=warnings,
+        needs_extra_confirmation=bool(warnings), confirmation_id=confirmation.id,
+        expires_at=confirmation.expires_at,
+    )
+
+
+def place_order(
+    db: Session, user: User, confirmation_id: str, extra_confirmation: bool = False
+) -> OrderOut:
+    invalid = ServiceError("CONFIRMATION_INVALID", "Preview the order again.")
+    confirmation = db.get(Confirmation, confirmation_id)
+    if confirmation is None or confirmation.user_id != user.id or confirmation.used_at:
+        raise invalid
+    if utc_now() >= _as_utc(confirmation.expires_at):
+        raise ServiceError("CONFIRMATION_EXPIRED", "That preview expired. Preview again.")
+    cart, rows = _checked_cart(db, user)
+    if _cart_hash(user, cart) != confirmation.cart_hash:
+        raise ServiceError("CART_CHANGED", "The cart changed after the preview. Preview again.")
+    warnings = _big_order_warnings(user, cart.total)
+    if warnings and not extra_confirmation:
+        raise ServiceError(
+            "EXTRA_CONFIRMATION_REQUIRED", " ".join(warnings) + " Ask the user to confirm again.",
+            {"total": cart.total},
+        )
+
+    # Claim the confirmation. Only one of two parallel calls can change this row.
+    claimed = db.execute(
+        update(Confirmation)
+        .where(Confirmation.id == confirmation_id, Confirmation.used_at.is_(None))
+        .values(used_at=utc_now())
+    )
+    if claimed.rowcount != 1:
+        db.rollback()
+        raise invalid
+    order = Order(
+        user_id=user.id, restaurant_id=cart.restaurant_id, total=cart.total,
+        address=user.address, eta_minutes=cart.eta_minutes, created_at=utc_now(),
+    )
+    db.add(order)
+    db.flush()  # gives the order its id
+    for line in cart.items:
+        db.add(OrderItem(
+            order_id=order.id, dish_id=line.dish_id, name=line.name,
+            price=line.price, quantity=line.quantity,
+        ))
+    ordered = [item.dish_id for item, _ in rows]
+    db.execute(delete(CartItem).where(CartItem.user_id == user.id, CartItem.dish_id.in_(ordered)))
+    db.commit()  # one transaction: the claim, the order and the empty cart
+    return _order_out(db, order)
+
+
+# ---------- Orders ----------
+
+def order_status(order: Order) -> str:
+    """Worked out from the clock each time, so a restart loses nothing."""
+    if order.cancelled_at:
+        return "CANCELLED"
+    stage = int((utc_now() - _as_utc(order.created_at)).total_seconds() // STAGE_SECONDS)
+    return STATUSES[min(max(stage, 0), len(STATUSES) - 1)]
+
+
+def _own_order(db: Session, user: User, order_id: int) -> Order:
+    order = db.scalar(select(Order).where(Order.id == order_id, Order.user_id == user.id))
+    if order is None:
+        # Same answer for "not yours" and "does not exist".
+        raise ServiceError("NOT_FOUND", "No such order.", {"order_id": order_id})
+    return order
+
+
+def _order_out(db: Session, order: Order) -> OrderOut:
+    items = db.scalars(
+        select(OrderItem).where(OrderItem.order_id == order.id).order_by(OrderItem.dish_id)
+    )
+    status = order_status(order)
+    return OrderOut(
+        order_id=order.id, status=status, restaurant_id=order.restaurant_id,
+        restaurant_name=db.get(Restaurant, order.restaurant_id).name,
+        items=[
+            OrderLine(dish_id=i.dish_id, name=i.name, price=i.price, quantity=i.quantity)
+            for i in items
+        ],
+        total=order.total, address=order.address, eta_minutes=order.eta_minutes,
+        created_at=_as_utc(order.created_at), can_cancel=status in CANCELLABLE,
+    )
+
+
+def track_order(db: Session, user: User, order_id: int) -> OrderOut:
+    return _order_out(db, _own_order(db, user, order_id))
+
+
+def cancel_order(db: Session, user: User, order_id: int) -> OrderOut:
+    order = _own_order(db, user, order_id)
+    status = order_status(order)
+    if status not in CANCELLABLE:
+        raise ServiceError(
+            "CANNOT_CANCEL", f"The order is {status}, it can no longer be cancelled.",
+            {"status": status},
+        )
+    order.cancelled_at = utc_now()
+    db.commit()
+    return _order_out(db, order)

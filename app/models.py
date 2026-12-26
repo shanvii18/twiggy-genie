@@ -53,3 +53,49 @@ class Dish(Base):
     price: Mapped[int] = mapped_column(Integer)
     prep_minutes: Mapped[int] = mapped_column(Integer)
     rating: Mapped[float] = mapped_column(Float)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+
+
+class Confirmation(Base):
+    """Proof that a preview was shown. Works once, for one user, for one exact cart."""
+
+    __tablename__ = "confirmations"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    cart_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    total: Mapped[int] = mapped_column(Integer)
+    address: Mapped[str] = mapped_column(String(500))
+    eta_minutes: Mapped[int] = mapped_column(Integer)
+    # The status is worked out from these two times, it is never stored.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OrderItem(Base):
+    """Name and price are copied, so old orders do not change if the menu does."""
+
+    __tablename__ = "order_items"
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    price: Mapped[int] = mapped_column(Integer)
+    quantity: Mapped[int] = mapped_column(Integer)

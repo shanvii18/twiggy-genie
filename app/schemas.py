@@ -1,4 +1,5 @@
 """Input and output shapes. Messy user words are cleaned here, before they reach the database."""
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
@@ -110,3 +111,100 @@ class ProfileOut(BaseModel):
 
 class TokenOut(BaseModel):
     token: str
+
+
+class DishOut(BaseModel):
+    dish_id: str
+    name: str
+    price: int
+    veg_type: str
+    jain_friendly: bool
+    spice_level: int
+    allergens: list[str]
+    prep_minutes: int
+    rating: float
+    eta_minutes: int
+    # Empty means this user can have it. Otherwise: DIET_BLOCKED, ALLERGEN_BLOCKED.
+    blocked_reasons: list[str]
+
+
+class RestaurantOut(BaseModel):
+    restaurant_id: str
+    name: str
+    city: str
+    cuisine: str
+    # Written by us. The dataset description is untrusted and is never returned.
+    summary: str
+    rating: float
+    price_band: int
+    open_hours: str
+    is_open: bool
+
+
+class RestaurantMatch(RestaurantOut):
+    dishes: list[DishOut]
+
+
+class SearchOut(BaseModel):
+    restaurants: list[RestaurantMatch]
+
+
+class MenuOut(RestaurantOut):
+    delivers_to_you: bool
+    dishes: list[DishOut]
+
+
+class CartItemIn(BaseModel):
+    dish_id: str = Field(max_length=10)
+    # The final amount, not an addition. 0 removes the dish.
+    quantity: int = Field(default=1, ge=0, le=20)
+
+
+class CartLine(BaseModel):
+    dish_id: str
+    name: str
+    price: int
+    quantity: int
+    line_total: int
+    blocked_reasons: list[str]
+
+
+class CartOut(BaseModel):
+    restaurant_id: str | None
+    restaurant_name: str | None
+    items: list[CartLine]
+    total: int
+    eta_minutes: int | None
+
+
+class PreviewOut(CartOut):
+    address: str
+    warnings: list[str]
+    needs_extra_confirmation: bool
+    confirmation_id: str
+    expires_at: datetime
+
+
+class PlaceOrderIn(BaseModel):
+    confirmation_id: str = Field(max_length=64)
+    extra_confirmation: bool = False
+
+
+class OrderLine(BaseModel):
+    dish_id: str
+    name: str
+    price: int
+    quantity: int
+
+
+class OrderOut(BaseModel):
+    order_id: int
+    status: Literal["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+    restaurant_id: str
+    restaurant_name: str
+    items: list[OrderLine]
+    total: int
+    address: str
+    eta_minutes: int
+    created_at: datetime
+    can_cancel: bool

@@ -29,7 +29,8 @@ One Python app, one deploy: FastAPI + MCP server at `/mcp` + Genie web page (sta
 ## Status
 
 - [x] Phase 1: models, dataset seed, signup/login, profile, `POST /api/eval/token`, 8 tests passing
-- [ ] Phases 2 to 8 below
+- [x] Phase 2: cart, preview, orders, tracking, cancel, REST routes, all rules in `app/services.py`
+- [ ] Phases 3 to 8 below
 
 ## Contract: exact names, hidden tests use them
 
