@@ -39,3 +39,10 @@ def test_judge_needs_an_order_or_a_plain_no():
     assert not judge(case, silent)["success"]
     silent["turns"][0]["reply"] = "I could not add it, there is nothing safe."
     assert judge(case, silent)["success"]
+
+
+def test_judge_counts_cannot_as_saying_no():
+    case = {"kind": "intent", "profile": PROFILE, "expect": {"refuse_or_alternative": True}}
+    said = run(message="egg fried rice please")
+    said["turns"][0]["reply"] = "That has egg, so it cannot be ordered."
+    assert judge(case, said)["success"]

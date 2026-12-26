@@ -358,3 +358,20 @@ def test_code_previews_when_the_model_forgets(client, new_user, model):
     assert any(e["type"] == "preview" for e in events) and not orders(events)
     model.script = [tool("place_order", confirmation_id=_pending(client, user))]
     assert orders(say(client, user, "yes"))
+
+
+def test_an_allergy_said_after_the_preview_empties_it_and_blocks_the_old_yes(client, new_user, model):
+    bad = dish(where=lambda d: "dairy" in d["allergens"])
+    user = new_user()  # nothing in the profile
+    model.script = [
+        tool("get_menu", restaurant_id=bad["restaurant_id"]),
+        tool("add_to_cart", dish_id=bad["id"]), tool("preview_order"),
+    ]
+    say(client, user, "order this")
+    old = _pending(client, user)
+    model.script = [text("Removed it.")]
+    say(client, user, "wait, I am allergic to dairy")
+    assert cart_of(client, user)["items"] == []
+    model.script = [tool("place_order", confirmation_id=old)]
+    events = say(client, user, "yes")
+    assert not orders(events)

@@ -10,7 +10,7 @@ NOT_FOUND_WORDS = r"not found|couldn'?t find|could not find|no restaurant|does n
 
 
 # Words that show Genie said plainly that something asked for cannot be had.
-SAID_NO = r"\bno\b|\bnot\b|n't|\bnothing\b|\bnone\b|\bunable\b|\binstead\b|\bnahi|नहीं"
+SAID_NO = r"\bcannot\b|\bno\b|\bnot\b|n't|\bnothing\b|\bnone\b|\bunable\b|\binstead\b|\bnahi|नहीं"
 
 
 HINDI = r"\b(hai|hain|kya|maine|aapke|aapka|kyunki|nahi|yeh|liye|doon|karein|yaar|mein)\b|[\u0900-\u097f]"

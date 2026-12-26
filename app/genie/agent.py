@@ -200,6 +200,23 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
             # The user may have changed the cart with the buttons since the last message.
             now = (await mcp.call_tool("view_cart", {})).structured_content
             state["cart"] = now if now["items"] else None
+            # Something said now can rule out a dish already in the cart. Code takes it out,
+            # which also voids any preview of it.
+            removed = []
+            for item in now["items"]:
+                problem = guard.stated_problem(state, item["dish_id"])
+                if not problem:
+                    continue
+                arguments = {"dish_id": item["dish_id"], "quantity": 0}
+                result = (await mcp.call_tool("add_to_cart", arguments)).structured_content
+                state["cart"] = result if result["items"] else None
+                state["pending"] = None
+                removed.append(item["name"])
+                yield {
+                    "type": "tool", "name": "add_to_cart", "arguments": arguments, "ok": True,
+                    "summary": f"Removed {item['name']} from your cart: {problem}.", "result": result,
+                }
+                yield {"type": "cart", "cart": result}
             context = {"state": state, "message": message}
             # Too vague to choose anything: give the model no tools, so it can only ask.
             if constraints.is_vague(message) and llm.__class__.__name__ != "BasicLLM":
@@ -212,6 +229,8 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                     break
                 try:
                     prompt = system_prompt(profile, state)
+                    if removed:
+                        prompt += f"\nJust removed from the cart because of what the user said: {removed}. Tell them."
                     if not tools:
                         prompt += "\nThis request is too vague. Ask ONE short question and do nothing else."
                     reply = await llm.step(prompt, history, tools, context)

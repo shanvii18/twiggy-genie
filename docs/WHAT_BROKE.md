@@ -61,3 +61,19 @@
 - **Cause:** we relied on the model to call the preview.
 - **Fix:** if a turn ends with an added dish and no preview, code calls `preview_order` itself.
 - **Also:** two replies said a "cuisine filter" blocked them. The search note now uses plain words.
+
+## 26 Dec 2026: an allergy said after the preview did not stop that order (eval run 3)
+
+- **Symptom:** case m6. After "wait, I am allergic to dairy", the dairy dessert stayed in the cart.
+  Reading the code then showed that a later "yes" could still have placed the earlier preview.
+  The new test confirmed it.
+- **Cause:** wishes said in chat were checked when adding and previewing, not against what was
+  already previewed. The saved profile was never affected.
+- **Fix:** at the start of each message code removes any cart dish that breaks what was said, which
+  also voids the preview.
+
+## 26 Dec 2026: the eval judge failed a correct reply
+
+- **Symptom:** case i26 failed although Genie said the dish "cannot be ordered".
+- **Cause:** the judge looked for "no" and "not" as whole words and missed "cannot".
+- **Fix:** added "cannot". The saved result of run 3 was not rewritten.
