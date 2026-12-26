@@ -4,8 +4,28 @@ services.py already protects the profile, cart and order. These add what only a 
 knows: stricter wishes said in this chat, and whether the user really said yes.
 The model cannot change any of this state.
 """
+import re
 
 SHOWN_LIMIT = 80
+# Words that mean the user wants something taken out or replaced.
+CHANGE_WORDS = re.compile(
+    r"\b(remove|delete|drop|cancel|clear|empty|swap|replace|change|instead|switch|start (over|fresh)|"
+    r"new cart|don'?t want|no longer|forget|hata\w*|nikal\w*|badal\w*|nahi chahiye|rehne do|chhodo)\b|हटा|बदल",
+    re.IGNORECASE,
+)
+
+
+def may_change_cart(state: dict, message: str) -> bool:
+    """Has the user asked to take something out, or said yes when we asked to replace?"""
+    agreed = state.pop("asked_replace", False) and state["said_yes"]
+    return bool(agreed or CHANGE_WORDS.search(message))
+
+
+def other_restaurant(state: dict) -> None:
+    """The dish is from a second restaurant. The cart stays as it is until the user decides."""
+    state["asked_replace"] = True
+    state["conflict"] = True
+    state["pending"] = None  # a "yes" now answers the replace question, not an old preview
 
 
 def block(code: str, message: str, next_step: str) -> dict:
@@ -52,6 +72,13 @@ def check_instead(state: dict, refusal: dict) -> None:
 def before_call(state: dict, name: str, args: dict) -> tuple[dict, dict | None]:
     """Return (arguments to use, None) or (arguments, the refusal)."""
     args = dict(args)
+    if name == "add_to_cart":
+        removing = args.get("quantity", 1) == 0
+        if state.get("conflict") or (removing and not state.get("may_change", True)):
+            return args, block(
+                "DIFFERENT_RESTAURANT", "Your cart was left as it is. Ask before changing it.",
+                "Ask the user whether to replace the cart, and stop.",
+            )
     if name == "search_restaurants":
         if state["exclude"]:
             args["exclude_allergens"] = sorted(

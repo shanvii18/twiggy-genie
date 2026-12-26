@@ -172,6 +172,8 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
     """Yield events for one message. Every order action goes through /mcp."""
     state = load_state(db, user)
     read_message(state, message)
+    state["may_change"] = guard.may_change_cart(state, message)
+    state["conflict"] = False
     profile = {
         "diet": user.diet, "allergens": user.allergens or "none", "city": user.city,
         "budget": user.budget,
@@ -246,7 +248,10 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                     prompt = system_prompt(profile, state)
                     if removed:
                         prompt += f"\nJust removed from the cart because of what the user said: {removed}. Tell them."
-                    if not tools:
+                    if state["conflict"]:
+                        prompt += ("\nThe cart holds another restaurant's dishes and was not touched. Ask ONE "
+                                   "question: replace it with the new dish, or keep it?")
+                    elif not tools:
                         prompt += "\nThis request is too vague. Ask ONE short question and do nothing else."
                     clock = time.monotonic()
                     reply = await llm.step(prompt, history, tools, context)
@@ -295,6 +300,8 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                     })
                     yield _tool_event(name, args, result, _ms(clock), asked, reached_server)
                     if failed:
+                        if result["code"] == "DIFFERENT_RESTAURANT" and not state["conflict"]:
+                            guard.other_restaurant(state)
                         continue
                     if name == "add_to_cart":
                         unseen_cart = bool(result["items"])
@@ -302,6 +309,8 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                         unseen_cart = False
                     for event in screen_events(name, result):
                         yield event
+                if state["conflict"]:
+                    tools = []  # nothing more to do until the user answers
 
             # The model sometimes asks "shall I order?" without a preview, and then a yes
             # cannot work. So code runs the preview itself.

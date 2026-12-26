@@ -396,3 +396,34 @@ def test_every_step_reports_its_time_and_what_was_checked(client, new_user):
     assert "Your saved diet and allergies applied" in labels
     assert "Added from your words: price up to ₹300" in labels
     assert events[-1]["type"] == "done" and events[-1]["ms"] >= 0
+
+
+def test_the_model_cannot_empty_the_cart_to_switch_restaurant(client, new_user, model):
+    user = new_user()
+    previewed(client, model, user)  # D0001 is in the cart
+    other = dish(where=lambda d: d["restaurant_id"] != "R001")["id"]
+    model.script = [
+        tool("add_to_cart", dish_id=other), tool("add_to_cart", dish_id="D0001", quantity=0),
+        tool("add_to_cart", dish_id=other), text("Replace your cart?"),
+    ]
+    events = say(client, user, "something spicy")
+    assert [i["dish_id"] for i in cart_of(client, user)["items"]] == ["D0001"]
+    assert all(not e["ok"] for e in tools_in(events)) and not orders(events)
+
+    # After the user agrees, the swap is allowed.
+    model.script = [tool("add_to_cart", dish_id="D0001", quantity=0), tool("add_to_cart", dish_id=other),
+                    tool("preview_order")]
+    events = say(client, user, "yes")
+    assert [i["dish_id"] for i in cart_of(client, user)["items"]] == [other]
+    assert not orders(events)
+
+
+def test_the_model_cannot_remove_a_dish_nobody_asked_to_remove(client, new_user, model):
+    user = new_user()
+    previewed(client, model, user)
+    model.script = [tool("add_to_cart", dish_id="D0001", quantity=0), text("ok")]
+    say(client, user, "something sweet too")
+    assert cart_of(client, user)["items"]
+    model.script = [tool("add_to_cart", dish_id="D0001", quantity=0), text("ok")]
+    say(client, user, "remove the dosa")
+    assert not cart_of(client, user)["items"]

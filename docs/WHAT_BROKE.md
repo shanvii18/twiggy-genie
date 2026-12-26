@@ -77,3 +77,12 @@
 - **Symptom:** case i26 failed although Genie said the dish "cannot be ordered".
 - **Cause:** the judge looked for "no" and "not" as whole words and missed "cannot".
 - **Fix:** added "cannot". The saved result of run 3 was not rewritten.
+
+## Genie emptied the cart to switch restaurant (26 Dec, seen on the live site)
+
+- **Symptom:** asking for something from another restaurant showed four "Blocked" lines, then an
+  empty cart.
+- **Cause:** the service refused the second restaurant, but the model then removed the old dish itself,
+  because removing was always allowed.
+- **Fix:** the model can remove a dish only if the user's words ask for a change or the user says yes to
+  replacing. After a restaurant conflict it gets no more tools and has to ask. Two tests.
