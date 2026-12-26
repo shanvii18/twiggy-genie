@@ -207,6 +207,7 @@ td.fail { color: var(--bad); font-weight: 600; }
   .board { grid-template-columns: 1fr; padding-top: 1.75rem; gap: 1.5rem; }
   .thali { width: min(17rem, 80%); }
   .side { background: #fde9c4; }
+  .stamp { top: 36%; width: 5.25rem; height: 5.25rem; font-size: .85rem; right: .5rem; }
 }
 
 @media (max-width: 860px) {
