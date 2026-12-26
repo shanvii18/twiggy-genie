@@ -43,6 +43,7 @@ async function api(path, { method = "GET", body } = {}) {
     const detail = Array.isArray(data.detail) ? data.detail.map((d) => `${d.loc.at(-1)}: ${d.msg}`).join(", ") : data.detail;
     const error = new Error(data.message || detail || "Something went wrong. Please try again.");
     error.code = data.code;
+    error.details = data.details;
     throw error;
   }
   return response;
@@ -101,7 +102,7 @@ function showCart(data) {
         h("button", { type: "button", "aria-label": `One less ${item.name}`, onclick: change(item.quantity - 1) }, "−"),
         h("span", { "aria-label": "Quantity" }, String(item.quantity)),
         h("button", { type: "button", "aria-label": `One more ${item.name}`, onclick: change(item.quantity + 1), disabled: item.quantity >= 20 }, "+")),
-      item.blocked_reasons.length ? h("span", { class: "warning" }, "No longer fits your profile") : null));
+      item.blocked_reasons.length ? h("span", { class: "warning" }, item.blocked_reasons.includes("ALLERGEN_BLOCKED") ? "Contains one of your allergens" : "Does not fit your diet") : null));
   }
   box.append(h("div", { class: "line total" }, h("span", {}, "Total"), h("span", {}, `₹${data.total}`)),
     h("button", { type: "button", class: "primary", onclick: () => { closeSheet(); send("Preview my order"); } }, "Review order"));
@@ -127,7 +128,8 @@ async function setQuantity(dishId, quantity) {
           for (const item of cart.items) await setQuantity(item.dish_id, 0);
           await setQuantity(dishId, quantity);
         } }, "Start a new cart with this")));
-    } else problem(error.message);
+    } else if (error.details?.instead) blockedCard([{ why: error.message }], error.details.instead);
+    else problem(error.message);
     return false;
   }
 }
@@ -172,6 +174,18 @@ function options(dishes) {
     } }, "Add")))));
 }
 
+// Why something was left out, and the nearest dish that is safe.
+function blockedCard(dishes, instead) {
+  add(h("div", { class: "blocked-card" },
+    ...dishes.map((d) => h("p", {}, d.name ? h("b", {}, `${d.name}, ${d.restaurant_name}: `) : null, d.why)),
+    instead ? h("div", { class: "instead" },
+      h("span", {}, "Closest safe option: ", h("b", {}, instead.name), ` at ${instead.restaurant_name}, ₹${instead.price}`),
+      h("button", { type: "button", class: "secondary", "aria-label": `Add ${instead.name}`, onclick: async (e) => {
+        const button = e.currentTarget;
+        if (await setQuantity(instead.dish_id, 1)) button.textContent = "Added";
+      } }, "Add")) : null));
+}
+
 function receipt(preview) {
   retirePreviews();
   const card = h("div", { class: "paper receipt" },
@@ -205,8 +219,11 @@ function handle(event) {
     if (event.ok && event.name === "search_restaurants") {
       for (const r of [...event.result.restaurants, ...event.result.closest])
         for (const d of r.dishes) reasons[d.dish_id] = d.reason;
+      if (event.result.blocked.length) blockedCard(event.result.blocked, event.result.instead);
       options(event.result.options || []);
     }
+    const refused = !event.ok && event.result.details;
+    if (refused && refused.instead) blockedCard([{ why: event.result.message }], refused.instead);
   } else if (event.type === "cart") showCart(event.cart);
   else if (event.type === "preview") receipt(event.preview);
   else if (event.type === "order") {

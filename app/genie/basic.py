@@ -82,6 +82,10 @@ class BasicLLM:
         if "code" in result:
             return _say(result["message"])
         if name == "search_restaurants":
+            if result["blocked"]:
+                first, option = result["blocked"][0], result["instead"]
+                offer = f" The closest safe option is {option['name']} at {option['restaurant_name']}, ₹{option['price']}." if option else ""
+                return _say(f"I left out {first['name']} because it {first['why']}.{offer}")
             if result["note"]:
                 options = ", ".join(
                     f"{d['name']} at {r['name']} (₹{d['price']})"

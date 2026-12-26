@@ -18,7 +18,7 @@ from .errors import ServiceError
 from .models import CartItem, Confirmation, Dish, Order, OrderItem, Restaurant, User, utc_now
 from .schemas import (
     CartLine, CartOut, DishOut, MenuOut, OrderLine, OrderOut, PreviewOut, ReceiptCheck, RestaurantMatch,
-    SearchOut, clean_allergens,
+    SafeDish, BlockedDish, SearchOut, clean_allergens,
 )
 
 logger = logging.getLogger("twiggy")
@@ -87,6 +87,82 @@ def require_orderable(user: User, dish: Dish, restaurant: Restaurant) -> None:
             "ALLERGEN_BLOCKED", f"{dish.name} contains {', '.join(found)}.",
             {**details, "allergens": found},
         )
+
+
+# ---------- Why a dish is blocked, and what to have instead ----------
+
+DIET_WORDS = {"veg": "vegetarian", "jain": "Jain-friendly", "eggetarian": "eggetarian"}
+NAMES_SHOWN = 2  # blocked dishes named in one search
+
+
+def _why_blocked(user: User, dish: Dish, excluded: set) -> str | None:
+    reasons = []
+    found = sorted((set(user.allergens) | excluded) & set(dish.allergens))
+    if found:
+        reasons.append(f"contains {', '.join(found).replace('_', ' ')}")
+    if not diet_allows(user.diet, dish):
+        reasons.append(f"is not {DIET_WORDS.get(user.diet, user.diet)}")
+    return " and ".join(reasons) or None
+
+
+def _city_rows(db: Session, user: User) -> list:
+    return db.execute(
+        select(Restaurant, Dish)
+        .join(Dish, Dish.restaurant_id == Restaurant.id)
+        .where(Restaurant.city == user.city)
+    ).all()
+
+
+def closest_safe(
+    user: User, rows: list, name: str, price: int, restaurant: Restaurant, limits: dict | None = None
+) -> SafeDish | None:
+    """The safe dish most like the blocked one: within the limits asked, then shared words
+    in the name, then the same restaurant, then the same cuisine, then the nearest price."""
+    limits = limits or {}
+    excluded = limits.get("excluded", set())
+    words = set(name.lower().split())
+
+    def rank(row):
+        other, dish = row
+        over = (
+            limits.get("max_price") is not None and dish.price > limits["max_price"],
+            limits.get("max_eta") is not None
+            and dish.prep_minutes + travel_minutes(user, other) > limits["max_eta"],
+        )
+        return (
+            sum(over), -len(words & set(dish.name.lower().split())), other.id != restaurant.id,
+            other.cuisine != restaurant.cuisine, abs(dish.price - price), dish.id,
+        )
+
+    safe = [(r, d) for r, d in rows if r.is_open and not _why_blocked(user, d, excluded)]
+    if not safe:
+        return None
+    other, dish = min(safe, key=rank)
+    return SafeDish(
+        dish_id=dish.id, name=dish.name, price=dish.price, restaurant_name=other.name,
+        allergens=dish.allergens, veg_type=dish.veg_type,
+    )
+
+
+def _blocked_match(user: User, rows: list, limits: dict) -> tuple[list[BlockedDish], SafeDish | None]:
+    """If every dish the words name is unsafe, say which and why, and offer another."""
+    words = (limits.get("text") or "").lower().split()
+    cuisine = (limits.get("cuisine") or "").strip().lower()
+    named = [
+        (r, d) for r, d in rows
+        if words and r.is_open and _words_match(words, d.name) and (not cuisine or r.cuisine.lower() == cuisine)
+    ]
+    reasons = [(r, d, _why_blocked(user, d, limits["excluded"])) for r, d in named]
+    if not reasons or any(why is None for _, _, why in reasons):
+        return [], None
+    reasons.sort(key=lambda x: (-x[1].rating, x[1].id))
+    shown, seen = [], set()
+    for restaurant, dish, why in reasons:
+        if dish.name not in seen and len(shown) < NAMES_SHOWN:
+            seen.add(dish.name)
+            shown.append(BlockedDish(dish_id=dish.id, name=dish.name, restaurant_name=restaurant.name, why=why))
+    restaurant, dish, _ = reasons[0]
+    return shown, closest_safe(user, rows, dish.name, dish.price, restaurant, limits)
 
 
 # ---------- Search and menu ----------
@@ -200,11 +276,7 @@ def search_restaurants(
     A closed restaurant shows up only when searched by name, with no dishes,
     so we can say "it is closed" and not "it does not exist".
     """
-    rows = db.execute(
-        select(Restaurant, Dish)
-        .join(Dish, Dish.restaurant_id == Restaurant.id)
-        .where(Restaurant.city == user.city)
-    ).all()
+    rows = _city_rows(db, user)
     limits = {
         "text": (text or "").strip() or None, "cuisine": cuisine or None, "veg": veg,
         "max_price": max_price, "min_rating": min_rating, "max_eta": max_eta,
@@ -215,6 +287,7 @@ def search_restaurants(
     found = _find(user, rows, limits)
     if any(match.dishes for match in found):
         return SearchOut(restaurants=found)
+    blocked, instead = _blocked_match(user, rows, limits)
 
     asked = [name for name in SOFT_LIMITS if limits[name] is not None]
     # First try dropping one limit, then all of them.
@@ -223,11 +296,11 @@ def search_restaurants(
         if any(match.dishes for match in closest):
             shown = " and ".join(LIMIT_WORDS[name].format(limits[name]) for name in dropped)
             return SearchOut(
-                restaurants=found, blocked_by=dropped, closest=closest[:3],
+                restaurants=found, blocked_by=dropped, closest=closest[:3], blocked=blocked, instead=instead,
                 note=f"Nothing safe in {user.city} has {shown}. These are the closest safe options.",
             )
     return SearchOut(
-        restaurants=found,
+        restaurants=found, blocked=blocked, instead=instead,
         note=f"No dish in {user.city} is safe for this diet and these allergies with this request.",
     )
 
@@ -294,7 +367,13 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1) -> Car
             db.commit()
         return view_cart(db, user)
 
-    require_orderable(user, dish, db.get(Restaurant, dish.restaurant_id))
+    restaurant = db.get(Restaurant, dish.restaurant_id)
+    try:
+        require_orderable(user, dish, restaurant)
+    except ServiceError as error:
+        option = closest_safe(user, _city_rows(db, user), dish.name, dish.price, restaurant)
+        error.details["instead"] = option.model_dump() if option else None
+        raise
     other = next(
         (d for _, d in _cart_rows(db, user) if d.restaurant_id != dish.restaurant_id), None
     )

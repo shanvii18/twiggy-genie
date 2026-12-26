@@ -27,6 +27,28 @@ def stated_problem(state: dict, dish_id: str) -> str | None:
     return None
 
 
+def _safe_shown(state: dict, dish_id: str) -> dict | None:
+    """From the dishes already shown, the one nearest to this that the chat rules allow."""
+    target = state["dishes"].get(dish_id, {})
+    safe = [(i, d) for i, d in state["dishes"].items() if i != dish_id and not stated_problem(state, i)]
+    if not safe:
+        return None
+    best, dish = min(safe, key=lambda x: (
+        x[1]["restaurant"] != target.get("restaurant"), abs(x[1]["price"] - target.get("price", 0)), x[0]
+    ))
+    return {"dish_id": best, "name": dish["name"], "price": dish["price"], "restaurant_name": dish["restaurant"]}
+
+
+def check_instead(state: dict, refusal: dict) -> None:
+    """A suggested replacement must also obey what was said in this chat."""
+    option = refusal["details"].get("instead")
+    if not option or "allergens" not in option:
+        return
+    _remember_dishes(state, option["restaurant_name"], [option])
+    if stated_problem(state, option["dish_id"]):
+        refusal["details"]["instead"] = _safe_shown(state, option["dish_id"])
+
+
 def before_call(state: dict, name: str, args: dict) -> tuple[dict, dict | None]:
     """Return (arguments to use, None) or (arguments, the refusal)."""
     args = dict(args)
@@ -44,9 +66,11 @@ def before_call(state: dict, name: str, args: dict) -> tuple[dict, dict | None]:
     elif name == "add_to_cart" and args.get("quantity", 1) != 0:
         problem = stated_problem(state, args.get("dish_id"))
         if problem:
-            return args, block(
+            refusal = block(
                 "ALLERGEN_BLOCKED", f"Not added: {problem}.", "Search again and pick another dish."
             )
+            refusal["details"]["instead"] = _safe_shown(state, args.get("dish_id"))
+            return args, refusal
 
     elif name == "place_order":
         pending = state["pending"]
@@ -111,6 +135,8 @@ def after_call(state: dict, name: str, result: dict) -> dict:
         picks = [(r["name"], r["dishes"][0]) for r in groups if r["dishes"]][:3]
         state["options"] = [d["dish_id"] for _, d in picks]
         result["options"] = [{**d, "restaurant": name} for name, d in picks]
+        if result["instead"]:
+            _remember_dishes(state, result["instead"]["restaurant_name"], [result["instead"]])
     elif name == "get_menu":
         _remember_dishes(state, result["name"], result["dishes"])
     elif name in ("add_to_cart", "view_cart"):

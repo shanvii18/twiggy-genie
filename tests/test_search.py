@@ -1,4 +1,4 @@
-from .helpers import DISHES, RESTAURANTS
+from .helpers import DISHES, RESTAURANTS, dish
 
 
 def search(client, user, **params):
@@ -85,3 +85,27 @@ def test_a_dish_search_does_not_match_misleading_restaurant_names(client, new_us
     assert dishes_of(found)
     for d in dishes_of(found):
         assert "dosa" in d["name"].lower(), d
+
+
+def test_search_says_why_a_dish_is_blocked_and_what_to_have_instead(client, new_user):
+    user = new_user(diet="veg", allergens=["peanut"])
+    out = client.get("/api/restaurants", params={"text": "chicken"}, headers=user).json()
+    assert out["blocked"] and all("is not vegetarian" in b["why"] for b in out["blocked"])
+    option = out["instead"]
+    assert option["veg_type"] == "veg" and "peanut" not in option["allergens"]
+    assert client.post("/api/cart/items", json={"dish_id": option["dish_id"]}, headers=user).status_code == 200
+
+
+def test_nothing_is_reported_blocked_when_a_safe_dish_has_that_name(client, new_user):
+    user = new_user(diet="veg", allergens=["peanut"])
+    out = client.get("/api/restaurants", params={"text": "paneer", "max_price": 1}, headers=user).json()
+    assert out["blocked"] == [] and out["instead"] is None
+
+
+def test_a_refused_add_offers_the_closest_safe_dish(client, new_user):
+    user = new_user(diet="veg", allergens=["peanut"])
+    bad = dish(where=lambda d: d["veg_type"] == "veg" and "peanut" in d["allergens"])
+    r = client.post("/api/cart/items", json={"dish_id": bad["id"]}, headers=user)
+    assert r.json()["code"] == "ALLERGEN_BLOCKED"
+    option = r.json()["details"]["instead"]
+    assert "peanut" not in option["allergens"] and option["veg_type"] == "veg"

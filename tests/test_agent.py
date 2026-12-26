@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 
-from app.genie import constraints, routes
+from app.genie import constraints, guard, routes
 from app.genie.llm import GeminiLLM, ModelUnavailable, for_model, to_reply
 
 from .helpers import dish
@@ -375,3 +375,13 @@ def test_an_allergy_said_after_the_preview_empties_it_and_blocks_the_old_yes(cli
     model.script = [tool("place_order", confirmation_id=old)]
     events = say(client, user, "yes")
     assert not orders(events)
+
+
+def test_a_dish_ruled_out_in_chat_is_refused_with_a_safe_one_from_the_screen():
+    state = {"exclude": ["dairy"], "veg": False, "dishes": {
+        "D1": {"name": "Paneer Tikka", "restaurant": "A", "price": 200, "allergens": ["dairy"], "veg_type": "veg"},
+        "D2": {"name": "Veg Bowl", "restaurant": "A", "price": 220, "allergens": [], "veg_type": "veg"},
+    }, "pending": None, "turn": 1, "said_yes": False}
+    _, refusal = guard.before_call(state, "add_to_cart", {"dish_id": "D1"})
+    assert refusal["code"] == "ALLERGEN_BLOCKED"
+    assert refusal["details"]["instead"]["dish_id"] == "D2"

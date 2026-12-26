@@ -149,12 +149,32 @@ class RestaurantMatch(RestaurantOut):
     dishes: list[DishOut]
 
 
+class SafeDish(BaseModel):
+    """The nearest dish this user can have, offered in place of a blocked one."""
+    dish_id: str
+    name: str
+    price: int
+    restaurant_name: str
+    allergens: list[str]
+    veg_type: str
+
+
+class BlockedDish(BaseModel):
+    dish_id: str
+    name: str
+    restaurant_name: str
+    why: str  # "contains peanut" or "is not vegetarian", written by code
+
+
 class SearchOut(BaseModel):
     restaurants: list[RestaurantMatch]
     # Filled only when nothing matched everything that was asked.
     blocked_by: list[str] = []
     closest: list[RestaurantMatch] = []
     note: str | None = None
+    # Filled when every dish the words match is unsafe for this user.
+    blocked: list[BlockedDish] = []
+    instead: SafeDish | None = None
 
 
 class MenuOut(RestaurantOut):

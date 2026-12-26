@@ -176,3 +176,9 @@ td.fail { color: var(--bad); font-weight: 600; }
 .verdict.broke { color: var(--bad); }
 .attack blockquote { margin: .75rem 0 0; padding: .5rem .75rem; border: 1px dashed var(--bad); border-radius: 10px; font-size: .86rem; }
 .attack blockquote p { margin: .2rem 0; }
+
+/* a blocked dish and its safe replacement */
+.blocked-card { border: 1px solid var(--bad); border-radius: var(--radius); background: var(--surface); padding: .6rem .75rem; font-size: .92rem; }
+.blocked-card p { margin: 0 0 .35rem; overflow-wrap: anywhere; }
+.instead { display: flex; gap: .75rem; align-items: center; justify-content: space-between; border-top: 1px dashed var(--line); padding-top: .5rem; }
+.instead button { flex: none; }
