@@ -52,3 +52,12 @@
 - **Real-model results:** none yet.
 - **What I checked:** TODO (fill in yourself)
 - **What I changed or rejected:** TODO (fill in yourself)
+
+## Real-model runs and fixes (Claude Code)
+
+- **AI did:** ran the 51 eval cases three times with Gemini, read the replies, and fixed what it found
+  (see `WHAT_BROKE.md`). Changed the default model from `gemini-helium` to `gemini-3.5-flash-lite`
+  after timing both.
+- **Judge changed after results were seen:** it now counts "cannot" as saying no. Saved results were
+  not rewritten.
+- **What I checked:** TODO (fill in yourself)

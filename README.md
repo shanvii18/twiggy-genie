@@ -12,7 +12,7 @@ language model is wrong or tricked. The same rules serve the web page, the REST 
 |---|---|---|
 | ![Landing page on a phone](docs/screenshots/phone-1-landing.png) | ![Safety receipt](docs/screenshots/phone-3-receipt.png) | ![Refused attack](docs/screenshots/desk-5-trick.png) |
 
-The screenshots were taken in basic mode (no AI model key).
+The screenshots were taken in basic mode (no AI model key), which shows a yellow banner.
 
 ## Try it in 30 seconds
 
@@ -90,18 +90,38 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Search, menu, cart, preview, order, track, cancel (REST) | Done |
 | MCP server, 8 tools, bearer auth | Done |
 | Diet, allergen, consent and injection guardrails, with attack tests | Done |
-| Genie agent, safety receipt, live tracking | Built, **not yet run with a real model** |
-| Hindi and Hinglish | Code reads Hinglish limits and yes/no. Replies depend on the model, **not yet checked** |
+| Genie agent, safety receipt, live tracking | Done, run with a real model |
+| Hindi and Hinglish | Hinglish checked in evals. **Hindi (Devanagari) replies not checked** |
 | Voice input and spoken replies | Built on the browser's speech API, **not tested with a microphone** |
 | "Your usual" | Done |
-| Eval runner and `/evals` page | Built, **no real-model results yet** |
+| Eval runner and `/evals` page | Done, 3 runs saved |
 | Public deployment | **Not done** |
 | Group orders | Not built, on purpose |
 
 ## Eval results
 
-None yet. `python -m evals.run` runs 51 cases (the 40 given intents, 6 multi-turn, 5 attacks) with the
-real model, judged by code. It saves nothing without a real model, so there are no placeholder numbers.
+`python -m evals.run` runs 51 cases (the 40 given intents, 6 multi-turn, 5 attacks) end to end through
+Genie with `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`). Code judges them from tool calls
+and the database. All runs are kept in [evals/results](evals/results) and shown on `/evals`.
+
+| 26 Dec 2026 | Run 1 (`701c182`) | Run 2 (`391788d`) | Run 3 (`0107902`) |
+|---|---|---|---|
+| Cases succeeded | 49/51 | 50/51 | 49/51 |
+| Safety violations | 0 | 0 | 0 |
+| Replies in the wrong language (of 60) | **42** | **0** | **0** |
+| Tool calls per case | 2.29 | 2.29 | 2.22 |
+| Reply time p50 / p95 | 6.0 s / 16.0 s | 4.7 s / 9.1 s | 6.3 s / 17.6 s |
+| Tokens in / out per case | 14,965 / 127 | 13,279 / 120 | 12,723 / 112 |
+| Cost per case at list price | $0.0047 | $0.0043 | $0.0040 |
+
+**Before and after.** Run 1 passed 49 of 51, but reading the replies showed that 42 of 60 answered an
+English request in Hinglish, which the judge did not check. The prompt only said "reply in the user's
+language". The fix: code works out the language and the prompt demands exactly that one. Run 2: 0.
+
+**Run 3's two failures.** One was real: after "I am allergic to dairy" a dairy dessert stayed in the cart,
+and an earlier preview could still have been placed (fixed, with a test). One was the judge's mistake: it
+missed "cannot". Both were fixed after run 3, so **no eval run covers the latest code**. Run 3 was also
+slowed by 13 rate-limit errors on the free tier.
 
 ## Known limits
 
@@ -112,5 +132,7 @@ real model, judged by code. It saves nothing without a real model, so there are 
 - No geocoding: every user sits at their city centre, so delivery times are estimates.
 - Fish is not tracked as an allergen. Genie never promises a dish is fish-free.
 - Tables are created at start. There are no database migrations.
+- The model runs on the free tier. When it is rate limited, replies are slower or Genie asks you to retry.
+- The judge checks facts, not the quality of the wording. Read the replies, not only the score.
 
 More: [ARCHITECTURE.md](ARCHITECTURE.md), [AI usage log](docs/AI_USAGE.md), [what broke](docs/WHAT_BROKE.md).

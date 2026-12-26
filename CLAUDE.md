@@ -47,7 +47,7 @@ One Python app, one deploy: FastAPI + MCP server at `/mcp` + Genie web page (sta
 - [x] Phase 4: guardrail attack tests, rate limits, request logs, deploy files (not deployed yet)
 - [x] Phase 5: Genie over MCP and the web page (not yet run with a real model)
 - [x] Phase 6 (part): safety receipt, live tracking. Voice and "your usual" still open
-- [ ] Phase 7: eval runner and /evals page built; waiting for GEMINI_API_KEY to run
+- [x] Phase 7: 3 real-model eval runs saved, latest 49/51 with 0 violations; before and after in README
 - [ ] Phase 8: README, ARCHITECTURE, CI, deploy files written; live link and eval numbers missing
 
 ## Contract: exact names, hidden tests use them
