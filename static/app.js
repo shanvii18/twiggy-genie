@@ -81,6 +81,16 @@ function scrollLog() {
 const say = (who, text) => add(h("div", { class: `msg ${who}` }, text));
 const problem = (text) => say("genie problem", text);
 
+// Which drawing goes with a dish. First match wins, so the order matters.
+const ART = [["thali", /thali/], ["biryani", /biryani/], ["dosa", /dosa/], ["idli", /idli|medu|sambar/],
+  ["noodles", /noodle/], ["rice", /rice|khichdi|upma/], ["sweet", /gulab|rasmalai|custard/],
+  ["brownie", /brownie|chikki/], ["pav", /pav|dabeli|roll/], ["bread", /paratha|bhature/],
+  ["chaat", /chaat|bhel|puri/], ["salad", /salad|bowl/], ["fish", /fish/]];
+function art(name, size = 56) {
+  const kind = ART.find(([, words]) => words.test(name.toLowerCase()))?.[0] ?? "curry";
+  return h("img", { class: "art", src: `/static/art/${kind}.svg`, alt: "", width: size, height: size });
+}
+
 // ---------- cart ----------
 
 function showCart(data) {
@@ -90,14 +100,15 @@ function showCart(data) {
   const count = data.items.reduce((n, i) => n + i.quantity, 0);
   $("cartbar").textContent = count ? `View cart: ${count} item${count > 1 ? "s" : ""}, ₹${data.total}` : following ? "Track your order" : "Cart is empty";
   if (!data.items.length) {
-    box.append(h("p", { class: "empty" }, "Nothing here yet. Ask Genie for something."));
+    box.append(h("div", { class: "empty-plate" }, art("thali", 96),
+      h("p", { class: "empty" }, "Your plate is empty. Ask Genie for something.")));
     return;
   }
   box.append(h("p", { class: "fine" }, `${data.restaurant_name}, about ${data.eta_minutes} min`));
   for (const item of data.items) {
     const change = (n) => () => setQuantity(item.dish_id, n);
     box.append(h("div", { class: "cart-line" },
-      h("span", {}, item.name), h("b", {}, `₹${item.line_total}`),
+      h("span", { class: "named" }, art(item.name, 36), item.name), h("b", {}, `₹${item.line_total}`),
       h("div", { class: "qty" },
         h("button", { type: "button", "aria-label": `One less ${item.name}`, onclick: change(item.quantity - 1) }, "−"),
         h("span", { "aria-label": "Quantity" }, String(item.quantity)),
@@ -166,7 +177,7 @@ async function follow(orderId) {
 
 function options(dishes) {
   if (!dishes.length) return;
-  add(h("div", { class: "options" }, ...dishes.map((d, i) => h("div", { class: "option" },
+  add(h("div", { class: "options" }, ...dishes.map((d, i) => h("div", { class: "option" }, art(d.name),
     h("b", {}, `${i + 1}. ${d.name}`), h("span", {}, d.restaurant), h("span", {}, d.reason),
     h("button", { type: "button", class: "secondary", "aria-label": `Add ${d.name}`, onclick: async (e) => {
       const button = e.currentTarget;
@@ -176,14 +187,16 @@ function options(dishes) {
 
 // Why something was left out, and the nearest dish that is safe.
 function blockedCard(dishes, instead) {
-  add(h("div", { class: "blocked-card" },
+  const card = h("div", { class: "blocked-card" },
     ...dishes.map((d) => h("p", {}, d.name ? h("b", {}, `${d.name}, ${d.restaurant_name}: `) : null, d.why)),
-    instead ? h("div", { class: "instead" },
+    instead ? h("div", { class: "instead" }, art(instead.name, 44),
       h("span", {}, "Closest safe option: ", h("b", {}, instead.name), ` at ${instead.restaurant_name}, ₹${instead.price}`),
       h("button", { type: "button", class: "secondary", "aria-label": `Add ${instead.name}`, onclick: async (e) => {
         const button = e.currentTarget;
         if (await setQuantity(instead.dish_id, 1)) button.textContent = "Added";
-      } }, "Add")) : null));
+      } }, "Add")) : null);
+  pinned = card; // keep the reason on screen
+  add(card);
 }
 
 function receipt(preview) {
@@ -236,8 +249,9 @@ function handle(event) {
     if (event.ok && event.name === "search_restaurants") {
       for (const r of [...event.result.restaurants, ...event.result.closest])
         for (const d of r.dishes) reasons[d.dish_id] = d.reason;
+      // Asked for something unsafe: show why and one swap, not a list of unrelated dishes.
       if (event.result.blocked.length) blockedCard(event.result.blocked, event.result.instead);
-      options(event.result.options || []);
+      else options(event.result.options || []);
     }
     const refused = !event.ok && event.result.details;
     if (refused && refused.instead) blockedCard([{ why: event.result.message }], refused.instead);

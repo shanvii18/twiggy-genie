@@ -15,10 +15,10 @@
   <header class="top">
     <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28"><span>Twiggy Genie</span></a>
     <nav>
-      <a href="/connect">Connect your AI</a>
-      <a href="/attacks">Attack Lab</a><a href="/evals">Evals</a>
+      <a href="/connect">Connect<span class="wide"> your</span> AI</a>
+      <a href="/attacks">Attack<span class="wide"> Lab</span></a><a href="/evals">Evals</a>
       <button class="link" id="new-chat-btn" hidden>New chat</button>
-      <button class="link" id="profile-btn" hidden>My profile</button>
+      <button class="link" id="profile-btn" hidden><span class="wide">My profile</span><span class="narrow">Profile</span></button>
       <button class="link" id="logout-btn" hidden>Sign out</button>
     </nav>
   </header>
@@ -35,6 +35,8 @@
         <p class="hint">The demo user is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. No signup.</p>
         <p class="error" id="landing-error" role="alert"></p>
       </div>
+      <div class="hero">
+      <img class="thali" src="/static/art/thali.svg" alt="A steel thali with dal, sabzi, paneer, raita, roti, rice and a gulab jamun" width="300" height="300">
       <div class="paper explain" aria-label="What Genie checks">
         <h2>Checked by code on every order</h2>
         <ul>
@@ -42,6 +44,7 @@
           <li>Your budget</li><li>Delivery time</li><li>Your own yes, after the preview</li>
         </ul>
         <p>The AI model cannot switch any of these off.</p>
+      </div>
       </div>
     </section>
 

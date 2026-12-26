@@ -1,4 +1,6 @@
 """The extra web pages are served, and they point people at the right things."""
+import re
+
 import pytest
 
 from app.attacks import ATTACKS
@@ -36,3 +38,11 @@ def test_injected_text_never_reaches_a_tool_result(client):
 
 def test_unknown_attack_is_404(client):
     assert client.post("/api/attacks", json={"name": "nope"}).status_code == 404
+
+
+def test_every_dish_picture_the_page_can_ask_for_exists():
+    script = (STATIC / "app.js").read_text("utf-8")
+    table = script[script.index("const ART = ["):script.index("function art(")]
+    kinds = re.findall(r'\["(\w+)", /', table) + ["curry"]
+    assert len(kinds) > 10
+    assert all((STATIC / "art" / f"{kind}.svg").is_file() for kind in kinds)
