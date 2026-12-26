@@ -6,3 +6,6 @@ pyjwt
 pydantic
 httpx
 pytest
+mcp>=2.4,<3
+google-genai>=3.12,<4
+python-dotenv

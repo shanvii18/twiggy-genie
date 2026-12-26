@@ -8,15 +8,22 @@ from sqlalchemy.orm import Session
 from .auth import router as auth_router
 from .db import get_db
 from .errors import ServiceError
+from .mcp_server import build_app, build_server
 from .models import Dish, Restaurant
 from .seed import seed
 from .shop import router as shop_router
 
 
+mcp = build_server()
+mcp_app = build_app(mcp)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     seed()
-    yield
+    # A mounted app does not get its own lifespan, so MCP is started here.
+    async with mcp.session_manager.run():
+        yield
 
 
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
@@ -34,3 +41,7 @@ def service_error(request: Request, error: ServiceError):
 def health(db: Session = Depends(get_db)):
     count = lambda model: db.scalar(select(func.count()).select_from(model))
     return {"status": "ok", "restaurants": count(Restaurant), "dishes": count(Dish)}
+
+
+# Last, so it only gets what no route above matched. Serves /mcp.
+app.mount("/", mcp_app)

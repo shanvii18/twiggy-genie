@@ -18,3 +18,10 @@
   an order advances one status every 25 seconds.
 - **What I checked:** TODO (fill in yourself)
 - **What I changed or rejected:** TODO (fill in yourself)
+
+## Phase 3: MCP server (Claude Code)
+
+- **AI wrote:** `app/mcp_server.py`, `app/mcp_client.py`, `tests/test_mcp.py`.
+- **AI checked:** the installed `mcp` 2.4.1 signatures before using them.
+- **What I checked:** TODO (fill in yourself)
+- **What I changed or rejected:** TODO (fill in yourself)

@@ -3,6 +3,11 @@ import os
 import secrets
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+# Real environment variables win over the .env file.
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
@@ -23,3 +28,7 @@ if not JWT_SECRET:
     # Local development only: tokens stop working after a restart.
     JWT_SECRET = secrets.token_hex(32)
 TOKEN_DAYS = 7
+# The address people use to reach the app. Render sets RENDER_EXTERNAL_URL by itself.
+PUBLIC_URL = (
+    os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000"
+).rstrip("/")
