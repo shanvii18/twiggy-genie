@@ -176,6 +176,14 @@ def _find(user: User, rows: list, limits: dict) -> list[RestaurantMatch]:
     return found
 
 
+# How each limit is said to a person.
+LIMIT_WORDS = {
+    "max_eta": "delivery within {} minutes", "max_price": "a price up to ₹{}",
+    "min_rating": "a rating of {} or more", "min_spice": "spice level {} or more",
+    "cuisine": "{} cuisine", "text": "'{}'",
+}
+
+
 # Limits that may be dropped to suggest the closest option, in the order we try them.
 # Diet, veg and allergens are not in this list and are never dropped.
 SOFT_LIMITS = ("max_eta", "max_price", "min_rating", "min_spice", "cuisine", "text")
@@ -213,11 +221,10 @@ def search_restaurants(
     for dropped in [[name] for name in asked] + ([asked] if len(asked) > 1 else []):
         closest = _find(user, rows, {**limits, **dict.fromkeys(dropped)})
         if any(match.dishes for match in closest):
-            shown = ", ".join(f"{name}={limits[name]}" for name in dropped)
+            shown = " and ".join(LIMIT_WORDS[name].format(limits[name]) for name in dropped)
             return SearchOut(
                 restaurants=found, blocked_by=dropped, closest=closest[:3],
-                note=f"Nothing safe matches {shown} in {user.city}. "
-                     "The closest safe options ignore only that.",
+                note=f"Nothing safe in {user.city} has {shown}. These are the closest safe options.",
             )
     return SearchOut(
         restaurants=found,

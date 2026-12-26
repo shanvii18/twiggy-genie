@@ -53,3 +53,11 @@
 - **Also found by reading:** one reply was just "I called preview_order." (our fallback retold
   another model's call as if the model had said it), one said peanut chikki was "not available"
   when it was blocked by an allergy, and "something nice" was ordered without asking.
+
+## 26 Dec 2026: Genie asked "shall I order?" without a preview (eval run 2)
+
+- **Symptom:** case i28. The model added a dish, skipped `preview_order` and asked for a yes. A
+  yes could not have placed anything.
+- **Cause:** we relied on the model to call the preview.
+- **Fix:** if a turn ends with an added dish and no preview, code calls `preview_order` itself.
+- **Also:** two replies said a "cuisine filter" blocked them. The search note now uses plain words.

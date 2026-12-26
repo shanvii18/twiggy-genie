@@ -113,7 +113,9 @@ def test_model_cannot_skip_the_preview(client, new_user, model):
     user = new_user()
     model.script = [tool("add_to_cart", dish_id="D0001"), tool("place_order", confirmation_id="x")]
     events = say(client, user, "yes")
-    assert tools_in(events)[-1]["result"]["code"] == "CONFIRMATION_INVALID" and not orders(events)
+    placing = [e for e in tools_in(events) if e["name"] == "place_order"]
+    assert [e["result"]["code"] for e in placing] == ["CONFIRMATION_INVALID"] and not orders(events)
+    assert cart_of(client, user)["items"]  # still only in the cart
 
 
 @pytest.mark.parametrize("message", ["what is the eta?", "no", "yes but make it two", "ruko", "नहीं"])
@@ -346,3 +348,13 @@ def test_a_vague_request_gets_no_tools(client, new_user, monkeypatch):
     assert seen["tools"] == []
     say(client, new_user(), "something spicy under 300")
     assert seen["tools"]
+
+
+def test_code_previews_when_the_model_forgets(client, new_user, model):
+    user = new_user()
+    model.script = [tool("add_to_cart", dish_id="D0001"), text("Shall I place it?")]
+    events = say(client, user, "order a dosa")
+    assert [e["name"] for e in tools_in(events)] == ["add_to_cart", "preview_order"]
+    assert any(e["type"] == "preview" for e in events) and not orders(events)
+    model.script = [tool("place_order", confirmation_id=_pending(client, user))]
+    assert orders(say(client, user, "yes"))

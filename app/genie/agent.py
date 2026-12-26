@@ -52,6 +52,18 @@ Preview waiting for a yes: {pending}
 Last order id: {last_order_id}"""
 
 
+def screen_events(name: str, result: dict) -> list[dict]:
+    """What the page needs to redraw after a successful tool call."""
+    events = []
+    if name == "preview_order":
+        events.append({"type": "preview", "preview": result})
+    if name in ("add_to_cart", "view_cart", "preview_order"):
+        events.append({"type": "cart", "cart": result})
+    if name in ("place_order", "track_order", "cancel_order"):
+        events.append({"type": "order", "order": result})
+    return events
+
+
 def load_state(db: Session, user: User) -> dict:
     row = db.get(Conversation, user.id)
     return {**copy.deepcopy(NEW_STATE), **(row.data if row else {})}
@@ -192,6 +204,7 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
             # Too vague to choose anything: give the model no tools, so it can only ask.
             if constraints.is_vague(message) and llm.__class__.__name__ != "BasicLLM":
                 tools = []
+            unseen_cart = False  # a dish was added and not previewed yet
             while True:
                 if llm.__class__.__name__ != "BasicLLM" and not take_model_call(db):
                     said.append("Genie has reached today's AI limit. Your cart is safe, try tomorrow.")
@@ -242,12 +255,27 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                     }
                     if failed:
                         continue
-                    if name == "preview_order":
-                        yield {"type": "preview", "preview": result}
-                    if name in ("add_to_cart", "view_cart", "preview_order"):
-                        yield {"type": "cart", "cart": result}
-                    if name in ("place_order", "track_order", "cancel_order"):
-                        yield {"type": "order", "order": result}
+                    if name == "add_to_cart":
+                        unseen_cart = bool(result["items"])
+                    elif name in ("preview_order", "place_order"):
+                        unseen_cart = False
+                    for event in screen_events(name, result):
+                        yield event
+
+            # The model sometimes asks "shall I order?" without a preview, and then a yes
+            # cannot work. So code runs the preview itself.
+            if unseen_cart:
+                response = await mcp.call_tool("preview_order", {})
+                if not response.is_error:
+                    result = guard.after_call(state, "preview_order", response.structured_content)
+                    if "code" not in result:
+                        stats["tool_calls"] += 1
+                        yield {
+                            "type": "tool", "name": "preview_order", "arguments": {}, "ok": True,
+                            "summary": summary("preview_order", result), "result": result,
+                        }
+                        for event in screen_events("preview_order", result):
+                            yield event
     finally:
         state["history"] = (
             state["history"] + [{"user": message, "genie": " ".join(said) or "(no reply)"}]
