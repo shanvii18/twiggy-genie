@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from evals.judge import reply_problems
 
+from .attacks import router as attacks_router
 from .auth import router as auth_router
 from .db import get_db
 from .errors import ServiceError
@@ -41,6 +42,7 @@ app.add_middleware(RequestLog)
 app.include_router(auth_router)
 app.include_router(shop_router)
 app.include_router(genie_router)
+app.include_router(attacks_router)
 
 
 @app.exception_handler(ServiceError)
@@ -58,6 +60,11 @@ def health(db: Session = Depends(get_db)):
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/attacks", include_in_schema=False)
+def attacks_page():
+    return FileResponse(STATIC / "attacks.html")
 
 
 @app.get("/connect", include_in_schema=False)

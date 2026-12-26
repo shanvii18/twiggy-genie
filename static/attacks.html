@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attack Lab: Twiggy Genie</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28"><span>Twiggy Genie</span></a>
+    <nav><a href="/">Order</a><a href="/connect">Connect your AI</a><a href="/attacks" aria-current="page">Attack Lab</a><a href="/evals">Evals</a></nav>
+  </header>
+  <main>
+    <div class="report">
+      <h1>Attack Lab</h1>
+      <p>Try to break the rules. Each button makes a new user and calls the real MCP server directly, with no AI in between to be polite. You see every call and what came back.</p>
+      <p class="error" id="error" role="alert"></p>
+      <div class="attacks" id="attacks"></div>
+    </div>
+  </main>
+  <script src="/static/attacks.js" defer></script>
+</body>
+</html>

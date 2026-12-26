@@ -162,3 +162,17 @@ td.fail { color: var(--bad); font-weight: 600; }
 .snippet { margin: 1rem 0; }
 .snippet pre { background: var(--ink); color: #fbf5ec; border-radius: 10px; padding: .75rem; margin: 0 0 .75rem; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .top nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+
+/* attack lab */
+.attacks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.attack p { margin: 0 0 .75rem; }
+.calls { list-style: none; padding: 0; margin: .75rem 0; }
+.call { border-left: 3px solid var(--good); padding: .25rem 0 .25rem .6rem; margin-bottom: .5rem; font-size: .88rem; }
+.call.refused { border-color: var(--bad); }
+.call code { display: block; font-size: .8rem; overflow-wrap: anywhere; }
+.call span { overflow-wrap: anywhere; }
+.verdict { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+.verdict.held { color: var(--good); }
+.verdict.broke { color: var(--bad); }
+.attack blockquote { margin: .75rem 0 0; padding: .5rem .75rem; border: 1px dashed var(--bad); border-radius: 10px; font-size: .86rem; }
+.attack blockquote p { margin: .2rem 0; }

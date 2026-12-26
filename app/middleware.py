@@ -21,6 +21,7 @@ LIMITS = {
     "/api/eval/token": int(os.getenv("EVAL_TOKEN_PER_MINUTE", "120")),
     "/api/chat": int(os.getenv("CHAT_PER_MINUTE", "20")),
     "/api/demo": 20,
+    "/api/attacks": 30,
     "/api/auth/login": 20,
     "/api/auth/signup": 20,
 }
