@@ -23,3 +23,10 @@
 - **Symptom:** in a 360px screenshot the dish, price and reason were hidden above the fold.
 - **Cause:** the chat always scrolled to the newest message.
 - **Fix:** the chat stops scrolling when the preview card reaches the top.
+
+## 26 Dec 2026: searching "dosa" could return desserts
+
+- **Symptom:** the new test showed non-dosa dishes in the results for `text=dosa`.
+- **Cause:** the text also matched restaurant names, and then every dish of that restaurant matched.
+  Names in this dataset do not say what a place sells.
+- **Fix:** text is read as a restaurant name only if it has a number or no dish has those words.

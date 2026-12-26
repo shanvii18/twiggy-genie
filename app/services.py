@@ -132,8 +132,13 @@ def _find(user: User, rows: list, limits: dict) -> list[RestaurantMatch]:
     """Filter and rank. Diet and allergens are always applied, they are not limits."""
     words = (limits.get("text") or "").lower().split()
     matches: dict[str, RestaurantMatch] = {}
+    # Names mislead ("Dosa Junction 7" sells desserts), so text means a restaurant name only
+    # when it has a number or when no dish is called that.
+    by_name = bool(words) and (
+        any(w.isdigit() for w in words) or not any(_words_match(words, d.name) for _, d in rows)
+    )
     for restaurant, dish in rows:
-        name_hit = bool(words) and _words_match(words, restaurant.name)
+        name_hit = by_name and _words_match(words, restaurant.name)
         cuisine = limits.get("cuisine")
         if cuisine and restaurant.cuisine.lower() != cuisine.strip().lower():
             continue
@@ -164,7 +169,7 @@ def _find(user: User, rows: list, limits: dict) -> list[RestaurantMatch]:
         )
         match.dishes.append(out)
 
-    found = sorted(matches.values(), key=lambda m: (-m.rating, m.restaurant_id))[:MAX_RESTAURANTS]
+    found = sorted(matches.values(), key=lambda m: (not m.dishes, -m.rating, m.restaurant_id))[:MAX_RESTAURANTS]
     for match in found:
         match.dishes.sort(key=lambda d: (-d.rating, d.price, d.dish_id))
         del match.dishes[DISHES_PER_RESTAURANT:]

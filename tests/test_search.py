@@ -77,3 +77,11 @@ def test_menu_marks_blocked_dishes(client, new_user):
     by_id = {d["dish_id"]: d for d in menu["dishes"]}
     assert by_id["D0002"]["blocked_reasons"] == ["DIET_BLOCKED"]
     assert by_id["D0001"]["blocked_reasons"] == []
+
+
+def test_a_dish_search_does_not_match_misleading_restaurant_names(client, new_user):
+    # "Dosa Junction 7" sells desserts. Searching "dosa" must return dosas only.
+    found = search(client, new_user(), text="dosa")
+    assert dishes_of(found)
+    for d in dishes_of(found):
+        assert "dosa" in d["name"].lower(), d
