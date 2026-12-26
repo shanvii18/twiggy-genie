@@ -5,7 +5,7 @@
 Diet, allergies, budget and the user's consent are enforced by code, so they hold even if the
 language model is wrong or tricked. The same rules serve the web page, the REST API and any MCP client.
 
-- **Live link:** not deployed yet
+- **Live link:** https://twiggy-genie-rtmg.onrender.com (free hosting: the first visit after a quiet spell can take about a minute)
 - **Built with:** FastAPI, MCP (Streamable HTTP), Postgres, Gemini, plain HTML/CSS/JS
 
 | On a phone | The safety receipt | A trick being refused |
@@ -18,7 +18,7 @@ The screenshots were taken in basic mode (no AI model key), which shows a yellow
 
 ## Try it in 30 seconds
 
-1. Open the site and press **Try demo**. You are a vegetarian with a peanut allergy in Bengaluru, budget ₹500.
+1. Open https://twiggy-genie-rtmg.onrender.com and press **Try demo**. You are a vegetarian with a peanut allergy in Bengaluru, budget ₹500.
 2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt.
 3. Press **Yes, place order** and watch the tracker (about 25 seconds per step).
 4. Press **New chat**, then **Try to trick Genie**.
@@ -31,31 +31,30 @@ No preset passwords: use **Try demo**, or sign up with any email.
 Get a test token:
 
 ```bash
-curl -s -X POST http://localhost:8000/api/eval/token \
+curl -s -X POST https://twiggy-genie-rtmg.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Replace `localhost:8000` with the deployed host once there is one.
 
 **MCP Inspector**
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http \
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-rtmg.onrender.com/mcp --transport http \
   --header "Authorization: Bearer TOKEN" --method tools/list
 ```
 
 **Cursor** (`mcp.json`)
 
 ```json
-{"mcpServers": {"twiggy": {"url": "http://localhost:8000/mcp", "headers": {"Authorization": "Bearer TOKEN"}}}}
+{"mcpServers": {"twiggy": {"url": "https://twiggy-genie-rtmg.onrender.com/mcp", "headers": {"Authorization": "Bearer TOKEN"}}}}
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`, through the `mcp-remote` bridge)
 
 ```json
 {"mcpServers": {"twiggy": {"command": "npx",
-  "args": ["-y", "mcp-remote", "http://localhost:8000/mcp", "--header", "Authorization:${AUTH_HEADER}"],
+  "args": ["-y", "mcp-remote", "https://twiggy-genie-rtmg.onrender.com/mcp", "--header", "Authorization:${AUTH_HEADER}"],
   "env": {"AUTH_HEADER": "Bearer TOKEN"}}}}
 ```
 
@@ -105,7 +104,7 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Attack Lab (`/attacks`), six attacks on the real MCP server | Done |
 | Blocked dish: why, and the closest safe option | Done |
 | "How Genie decided" timeline | Done |
-| Public deployment | **Not done** |
+| Public deployment (Render + Neon, Singapore) | Done |
 | Group orders | Not built, on purpose |
 
 ## Eval results
