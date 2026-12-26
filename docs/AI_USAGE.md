@@ -61,3 +61,12 @@
 - **Judge changed after results were seen:** it now counts "cannot" as saying no. Saved results were
   not rewritten.
 - **What I checked:** TODO (fill in yourself)
+
+## Connect page, Attack Lab, blocked reasons, timeline, dish pictures (Claude Code)
+
+- **AI wrote:** `app/attacks.py`, `app/genie/timeline.py`, the blocked-dish code in `services.py`,
+  `static/connect.*`, `static/attacks.*`, `static/art/` (original SVGs drawn by code), and tests.
+- **AI checked:** all tests; the Inspector and `mcp-remote` commands against a local server; every
+  screen at 360px and 1440px with Playwright; one real-model turn.
+- **What I checked:** TODO (fill in yourself)
+- **What I changed or rejected:** TODO (fill in yourself)

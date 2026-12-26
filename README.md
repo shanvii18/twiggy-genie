@@ -98,6 +98,10 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Voice input and spoken replies | Built on the browser's speech API, **not tested with a microphone** |
 | "Your usual" | Done |
 | Eval runner and `/evals` page | Done, 3 runs saved |
+| Connect your AI page (`/connect`) | Done, Cursor and Claude Desktop apps not tried |
+| Attack Lab (`/attacks`), six attacks on the real MCP server | Done |
+| Blocked dish: why, and the closest safe option | Done |
+| "How Genie decided" timeline | Done |
 | Public deployment | **Not done** |
 | Group orders | Not built, on purpose |
 
@@ -127,6 +131,10 @@ missed "cannot". Both were fixed after run 3, so **no eval run covers the latest
 slowed by 13 rate-limit errors on the free tier.
 
 ## Known limits
+
+- The Gemini free tier allows 500 requests a day per model. After that Genie uses the fallback model,
+  and when both are used up it says the model is busy. The Attack Lab and MCP need no model.
+- The eval runs are older than the blocked-dish and timeline changes.
 
 - In a third-party MCP client the server cannot prove that a human said yes. It can only force a preview
   and a second step (and `extra_confirmation` above ₹2,000 or the budget).
