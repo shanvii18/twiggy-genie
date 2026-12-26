@@ -26,12 +26,26 @@ One Python app, one deploy: FastAPI + MCP server at `/mcp` + Genie web page (sta
 
 **The most important rule:** every business and safety rule lives in `app/services.py`. REST routes and MCP tools are thin wrappers around it. Genie calls the real MCP tools over MCP, never the database, so there is no path around the rules.
 
+## Update, 26 Dec (wins where it differs from the rest of this file)
+
+- **Rule zero:** a small thing that always works beats a big thing that sometimes works. No fake data, fake numbers or dead buttons.
+- Do Phases 2 to 8 in order without stopping and without the explain-and-ask step. Stop only for a key, an account or a decision.
+- After each phase: all tests, honest commit, push, update `docs/STUDY_NOTES.md` (git-ignored).
+- Code filters and ranks dishes and gives each pick a true reason; the LLM only understands and explains.
+- Nothing matches: say which limit blocks it and offer the closest safe option. Never relax diet or allergens.
+- Structured errors say how to recover. Database indexes, request ids, logs without secrets, rate limits, timeouts.
+- Attack tests include a malicious fake LLM that tries to add allergens, skip the preview and order without a yes.
+- UI: warm food colours, one accent, no purple gradients, glass cards or emoji icons; excellent at 360px; screenshots reviewed twice.
+- Voice, then "your usual", only after everything passes. No group orders.
+- Before saying done: score the project against Auth 10, Commerce 15, MCP 20, Agent 20, Guardrails 15, Evals 10, Engineering 10, with evidence.
+
 ## Status
 
 - [x] Phase 1: models, dataset seed, signup/login, profile, `POST /api/eval/token`, 8 tests passing
 - [x] Phase 2: cart, preview, orders, tracking, cancel, REST routes, all rules in `app/services.py`
 - [x] Phase 3: MCP server at `/mcp` with 8 tools and bearer auth
-- [ ] Phases 4 to 8 below
+- [x] Phase 4: guardrail attack tests, rate limits, request logs, deploy files (not deployed yet)
+- [ ] Phases 5 to 8 below
 
 ## Contract: exact names, hidden tests use them
 

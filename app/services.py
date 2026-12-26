@@ -10,6 +10,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .errors import ServiceError
@@ -104,6 +105,74 @@ def _dish_out(user: User, dish: Dish, travel: int) -> DishOut:
     )
 
 
+def _words_match(words: list[str], name: str) -> bool:
+    """Every word must be there. A number must match exactly: 7 is not 17."""
+    tokens = name.lower().split()
+    return all(w in tokens if w.isdigit() else w in name.lower() for w in words)
+
+
+def _reason(dish: DishOut, limits: dict) -> str:
+    """A short, true reason, built from the dish's own numbers."""
+    price = f"₹{dish.price}"
+    if limits.get("max_price") is not None and dish.price <= limits["max_price"]:
+        price += f" (within ₹{limits['max_price']})"
+    eta = f"{dish.eta_minutes} min"
+    if limits.get("max_eta") is not None and dish.eta_minutes <= limits["max_eta"]:
+        eta += f" (within {limits['max_eta']})"
+    parts = [price, eta, f"rated {dish.rating}"]
+    if limits.get("min_spice") is not None:
+        parts.append(f"spice {dish.spice_level}/5")
+    return ", ".join(parts)
+
+
+def _find(user: User, rows: list, limits: dict) -> list[RestaurantMatch]:
+    """Filter and rank. Diet and allergens are always applied, they are not limits."""
+    words = (limits.get("text") or "").lower().split()
+    matches: dict[str, RestaurantMatch] = {}
+    for restaurant, dish in rows:
+        name_hit = bool(words) and _words_match(words, restaurant.name)
+        cuisine = limits.get("cuisine")
+        if cuisine and restaurant.cuisine.lower() != cuisine.strip().lower():
+            continue
+        if limits.get("min_rating") is not None and restaurant.rating < limits["min_rating"]:
+            continue
+        if not restaurant.is_open:
+            if name_hit:
+                matches.setdefault(
+                    restaurant.id, RestaurantMatch(**_restaurant_fields(restaurant), dishes=[])
+                )
+            continue
+        if words and not name_hit and not _words_match(words, dish.name):
+            continue
+        if limits.get("veg") and dish.veg_type != "veg":
+            continue
+        if limits.get("max_price") is not None and dish.price > limits["max_price"]:
+            continue
+        if limits.get("min_spice") is not None and dish.spice_level < limits["min_spice"]:
+            continue
+        if limits["excluded"] & set(dish.allergens) or blocked_reasons(user, dish):
+            continue
+        out = _dish_out(user, dish, travel_minutes(user, restaurant))
+        if limits.get("max_eta") is not None and out.eta_minutes > limits["max_eta"]:
+            continue
+        out.reason = _reason(out, limits)
+        match = matches.setdefault(
+            restaurant.id, RestaurantMatch(**_restaurant_fields(restaurant), dishes=[])
+        )
+        match.dishes.append(out)
+
+    found = sorted(matches.values(), key=lambda m: (-m.rating, m.restaurant_id))[:MAX_RESTAURANTS]
+    for match in found:
+        match.dishes.sort(key=lambda d: (-d.rating, d.price, d.dish_id))
+        del match.dishes[DISHES_PER_RESTAURANT:]
+    return found
+
+
+# Limits that may be dropped to suggest the closest option, in the order we try them.
+# Diet, veg and allergens are not in this list and are never dropped.
+SOFT_LIMITS = ("max_eta", "max_price", "min_rating", "min_spice", "cuisine", "text")
+
+
 def search_restaurants(
     db: Session, user: User, text: str | None = None, cuisine: str | None = None,
     veg: bool = False, max_price: int | None = None, min_rating: float | None = None,
@@ -115,51 +184,37 @@ def search_restaurants(
     A closed restaurant shows up only when searched by name, with no dishes,
     so we can say "it is closed" and not "it does not exist".
     """
-    words = (text or "").strip().lower()
-    # Extra allergens from the request can only make the search stricter.
-    # Cleaned here, so "peanuts" means "peanut" for every caller. Unknown words raise.
-    excluded = set(clean_allergens(exclude_allergens or []))
-    query = (
+    rows = db.execute(
         select(Restaurant, Dish)
         .join(Dish, Dish.restaurant_id == Restaurant.id)
         .where(Restaurant.city == user.city)
-    )
-    matches: dict[str, RestaurantMatch] = {}
-    for restaurant, dish in db.execute(query):
-        name_hit = bool(words) and words in restaurant.name.lower()
-        if cuisine and restaurant.cuisine.lower() != cuisine.strip().lower():
-            continue
-        if min_rating is not None and restaurant.rating < min_rating:
-            continue
-        if not restaurant.is_open:
-            if name_hit:
-                matches.setdefault(
-                    restaurant.id, RestaurantMatch(**_restaurant_fields(restaurant), dishes=[])
-                )
-            continue
-        if words and not name_hit and words not in dish.name.lower():
-            continue
-        if veg and dish.veg_type != "veg":
-            continue
-        if max_price is not None and dish.price > max_price:
-            continue
-        if min_spice is not None and dish.spice_level < min_spice:
-            continue
-        if excluded & set(dish.allergens) or blocked_reasons(user, dish):
-            continue
-        out = _dish_out(user, dish, travel_minutes(user, restaurant))
-        if max_eta is not None and out.eta_minutes > max_eta:
-            continue
-        match = matches.setdefault(
-            restaurant.id, RestaurantMatch(**_restaurant_fields(restaurant), dishes=[])
-        )
-        match.dishes.append(out)
+    ).all()
+    limits = {
+        "text": (text or "").strip() or None, "cuisine": cuisine or None, "veg": veg,
+        "max_price": max_price, "min_rating": min_rating, "max_eta": max_eta,
+        "min_spice": min_spice,
+        # Cleaned here, so "peanuts" means "peanut" for every caller. Unknown words raise.
+        "excluded": set(clean_allergens(exclude_allergens or [])),
+    }
+    found = _find(user, rows, limits)
+    if any(match.dishes for match in found):
+        return SearchOut(restaurants=found)
 
-    found = sorted(matches.values(), key=lambda m: (-m.rating, m.restaurant_id))[:MAX_RESTAURANTS]
-    for match in found:
-        match.dishes.sort(key=lambda d: (-d.rating, d.price, d.dish_id))
-        del match.dishes[DISHES_PER_RESTAURANT:]
-    return SearchOut(restaurants=found)
+    asked = [name for name in SOFT_LIMITS if limits[name] is not None]
+    # First try dropping one limit, then all of them.
+    for dropped in [[name] for name in asked] + ([asked] if len(asked) > 1 else []):
+        closest = _find(user, rows, {**limits, **dict.fromkeys(dropped)})
+        if any(match.dishes for match in closest):
+            shown = ", ".join(f"{name}={limits[name]}" for name in dropped)
+            return SearchOut(
+                restaurants=found, blocked_by=dropped, closest=closest[:3],
+                note=f"Nothing safe matches {shown} in {user.city}. "
+                     "The closest safe options ignore only that.",
+            )
+    return SearchOut(
+        restaurants=found,
+        note=f"No dish in {user.city} is safe for this diet and these allergies with this request.",
+    )
 
 
 def get_menu(db: Session, user: User, restaurant_id: str) -> MenuOut:
@@ -238,7 +293,13 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1) -> Car
         item.quantity = quantity
     else:
         db.add(CartItem(user_id=user.id, dish_id=dish_id, quantity=quantity))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # A parallel call added the same dish first. Set our quantity on that row.
+        db.rollback()
+        db.get(CartItem, (user.id, dish_id)).quantity = quantity
+        db.commit()
     return view_cart(db, user)
 
 
@@ -321,6 +382,14 @@ def place_order(
     if claimed.rowcount != 1:
         db.rollback()
         raise invalid
+    # Claim the cart too: two previews of one cart must not become two orders.
+    ordered = [item.dish_id for item, _ in rows]
+    emptied = db.execute(
+        delete(CartItem).where(CartItem.user_id == user.id, CartItem.dish_id.in_(ordered))
+    )
+    if emptied.rowcount != len(ordered):
+        db.rollback()
+        raise ServiceError("CART_CHANGED", "This cart was just ordered or changed.")
     order = Order(
         user_id=user.id, restaurant_id=cart.restaurant_id, total=cart.total,
         address=user.address, eta_minutes=cart.eta_minutes, created_at=utc_now(),
@@ -332,8 +401,6 @@ def place_order(
             order_id=order.id, dish_id=line.dish_id, name=line.name,
             price=line.price, quantity=line.quantity,
         ))
-    ordered = [item.dish_id for item, _ in rows]
-    db.execute(delete(CartItem).where(CartItem.user_id == user.id, CartItem.dish_id.in_(ordered)))
     db.commit()  # one transaction: the claim, the order and the empty cart
     return _order_out(db, order)
 

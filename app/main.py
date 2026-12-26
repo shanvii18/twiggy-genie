@@ -9,6 +9,7 @@ from .auth import router as auth_router
 from .db import get_db
 from .errors import ServiceError
 from .mcp_server import build_app, build_server
+from .middleware import RequestLog
 from .models import Dish, Restaurant
 from .seed import seed
 from .shop import router as shop_router
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+app.add_middleware(RequestLog)
 app.include_router(auth_router)
 app.include_router(shop_router)
 

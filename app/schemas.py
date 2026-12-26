@@ -126,6 +126,8 @@ class DishOut(BaseModel):
     eta_minutes: int
     # Empty means this user can have it. Otherwise: DIET_BLOCKED, ALLERGEN_BLOCKED.
     blocked_reasons: list[str]
+    # Why search picked this dish, written by code from the real numbers.
+    reason: str = ""
 
 
 class RestaurantOut(BaseModel):
@@ -147,6 +149,10 @@ class RestaurantMatch(RestaurantOut):
 
 class SearchOut(BaseModel):
     restaurants: list[RestaurantMatch]
+    # Filled only when nothing matched everything that was asked.
+    blocked_by: list[str] = []
+    closest: list[RestaurantMatch] = []
+    note: str | None = None
 
 
 class MenuOut(RestaurantOut):

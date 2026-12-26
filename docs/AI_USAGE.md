@@ -25,3 +25,13 @@
 - **AI checked:** the installed `mcp` 2.4.1 signatures before using them.
 - **What I checked:** TODO (fill in yourself)
 - **What I changed or rejected:** TODO (fill in yourself)
+
+## Phase 4: guardrails, hardening, deploy files (Claude Code)
+
+- **AI wrote:** `tests/test_guardrails.py`, `app/middleware.py`, search reasons and closest-safe
+  options, `next_step` on errors, `render.yaml`, the CI workflow.
+- **AI found in its own Phase 2 code and fixed:** two previews of one cart could become two
+  orders if placed in parallel; two parallel adds of one dish could return a 500.
+- **AI checked:** all tests on SQLite and on a local Postgres server.
+- **What I checked:** TODO (fill in yourself)
+- **What I changed or rejected:** TODO (fill in yourself)

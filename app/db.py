@@ -3,7 +3,11 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from .config import DATABASE_URL
 
-_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+# Never wait forever for the database.
+_args = (
+    {"check_same_thread": False, "timeout": 10}
+    if DATABASE_URL.startswith("sqlite") else {"connect_timeout": 10}
+)
 engine = create_engine(DATABASE_URL, connect_args=_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 

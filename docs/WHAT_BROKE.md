@@ -9,3 +9,11 @@
   were accepted too. Request bodies were not affected, and the saved profile filter still applied.
 - **Fix:** `services.search_restaurants` cleans the words itself, so every caller gets it. The
   REST route also rejects unknown words with 422.
+
+## 26 Dec 2026: one cart could become two orders
+
+- **Symptom:** none seen. Found by reading `place_order`: two previews of the same cart gave two
+  confirmation ids, and two parallel calls could each pass every check.
+- **Cause:** only the confirmation was claimed atomically, not the cart behind it.
+- **Fix:** `place_order` now deletes the cart rows in the same transaction and rolls back if
+  another call already took them.
