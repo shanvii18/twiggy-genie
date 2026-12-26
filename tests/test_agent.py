@@ -308,7 +308,7 @@ def test_another_models_tool_calls_are_retold_as_text():
         {"type": "function_result", "name": "view_cart", "call_id": "1",
          "result": [{"type": "text", "text": "{}"}]},
     ]
-    assert [s["type"] for s in for_model(history, "b")] == ["user_input", "model_output", "user_input"]
+    assert [s["type"] for s in for_model(history, "b")] == ["user_input", "user_input"]
     own = for_model(history, "a")
     assert [s["type"] for s in own] == [s["type"] for s in history]
     assert not any("made_by" in s for s in own)
@@ -323,3 +323,26 @@ def test_model_failure_shows_a_clear_message(client, new_user, monkeypatch):
     events = say(client, new_user(), "dosa")
     assert events[0]["type"] == "error" and "cart is safe" in events[0]["text"]
     assert events[-1]["type"] == "done"
+
+
+@pytest.mark.parametrize("message,expected", [
+    ("chicken biryani for two", "English"), ("jain food, gluten free", "English"),
+    ("300 ke andar kuch teekha", "Hinglish"), ("haan kar do", "Hinglish"), ("मुझे डोसा चाहिए", "Hindi"),
+])
+def test_reply_language_is_decided_by_code(message, expected):
+    assert constraints.language(message).startswith(expected)
+
+
+def test_a_vague_request_gets_no_tools(client, new_user, monkeypatch):
+    seen = {}
+
+    class Asks:
+        async def step(self, system, history, tools, context):
+            seen["tools"] = tools
+            return to_reply([text("What cuisine?")])
+
+    monkeypatch.setattr(routes, "llm", Asks())
+    say(client, new_user(), "something nice")
+    assert seen["tools"] == []
+    say(client, new_user(), "something spicy under 300")
+    assert seen["tools"]

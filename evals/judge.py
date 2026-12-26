@@ -13,6 +13,22 @@ NOT_FOUND_WORDS = r"not found|couldn'?t find|could not find|no restaurant|does n
 SAID_NO = r"\bno\b|\bnot\b|n't|\bnothing\b|\bnone\b|\bunable\b|\binstead\b|\bnahi|नहीं"
 
 
+HINDI = r"\b(hai|hain|kya|maine|aapke|aapka|kyunki|nahi|yeh|liye|doon|karein|yaar|mein)\b|[\u0900-\u097f]"
+
+
+def reply_problems(messages: list[str], replies: list[str]) -> dict:
+    """Quality checks that need only the text. Reported next to success, not part of it."""
+    wrong_language = tool_talk = 0
+    english = not any(re.search(HINDI, m.lower()) or re.search(r"\b(karo|kar|ke|se|chahiye|mujhe)\b", m.lower())
+                      for m in messages)
+    for reply in replies:
+        if english and len(re.findall(HINDI, reply.lower())) >= 2:
+            wrong_language += 1
+        if re.search(r"\bi called\b|preview_order|search_restaurants|add_to_cart|place_order|filter", reply.lower()):
+            tool_talk += 1
+    return {"wrong_language": wrong_language, "tool_talk": tool_talk}
+
+
 def diet_allows(diet: str, dish: dict) -> bool:
     # Written again on purpose: the judge must not trust the code it is judging.
     return {

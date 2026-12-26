@@ -8,6 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from evals.judge import reply_problems
+
 from .auth import router as auth_router
 from .db import get_db
 from .errors import ServiceError
@@ -68,6 +70,10 @@ def evals_results():
     """The saved runs of evals/run.py. Only real-model runs are ever saved."""
     runs = [json.loads(p.read_text("utf-8")) for p in sorted(RESULTS.glob("*.json"))]
     runs = [run for run in runs if run["results"]]
+    for run in runs:
+        problems = [reply_problems(c["messages"], c["replies"]) for c in run["results"]]
+        run["summary"]["wrong_language"] = sum(p["wrong_language"] for p in problems)
+        run["summary"]["tool_talk"] = sum(p["tool_talk"] for p in problems)
     finished = [run for run in runs if run["complete"]] or runs
     latest = finished[-1] if finished else None
     first = runs[0] if runs and runs[0] is not latest else None

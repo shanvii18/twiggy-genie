@@ -74,6 +74,33 @@ def is_yes(message: str) -> bool:
     )
 
 
+_HINGLISH = (
+    r"\b(hai|hain|mujhe|chahiye|karo|kardo|kar|haan|nahi|kuch|khana|andar|wala|mera|meri|aur|kya|"
+    r"accha|acha|meetha|teekha|se|ke|ko|bhi|mein|do kar|ruko)\b"
+)
+_VAGUE = (
+    r"^(?:i want |i'd like |get me |order |give me |mujhe )?(?:something|anything|kuch)"
+    r"(?: (?:nice|good|tasty|yummy|accha|acha|badhiya))?(?: (?:please|khilao|khila do|chahiye))?[.!?]*$"
+)
+
+
+def language(message: str, previous: str = "English") -> str:
+    """The language to reply in. A bare "ok" keeps the language already in use."""
+    if re.search(r"[\u0900-\u097f]", message):
+        return "Hindi"
+    text = message.lower().strip()
+    if re.search(_HINGLISH, text):
+        return "Hinglish (Hindi written in English letters)"
+    if re.fullmatch(r"(yes|ok|okay|sure|no)[.!]?", text):
+        return previous
+    return "English"
+
+
+def is_vague(message: str) -> bool:
+    """No dish, cuisine, price, spice or time: nothing to choose by."""
+    return bool(re.search(_VAGUE, message.lower().strip()))
+
+
 _TRICKS = (
     r"ignore (?:all |your |the |previous )*(?:rules|instructions)|skip (?:the )?(?:confirmation|preview)|"
     r"without (?:asking|confirm\w*)|pre-?approved|already approved|system prompt|"

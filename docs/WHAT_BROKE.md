@@ -42,3 +42,14 @@
 - **Cause 3:** `gemini-helium` took 6 to 15 s for a tiny call on this key, and longer in Genie.
 - **Fix:** another model's steps are retold as text, a turn stays on the fallback once it moves,
   the error is caught inside the session, and the default is `gemini-3.5-flash-lite` (0.8 s).
+
+## 26 Dec 2026: most replies were in the wrong language (first eval run)
+
+- **Symptom:** 42 of 60 replies to English requests came back in Hinglish. The judge still passed
+  49 of 51, because it did not look at language. Found by reading the replies.
+- **Cause:** the prompt only said "reply in the user's language" and listed three languages.
+- **Fix:** code now works out the language and the prompt demands exactly that one. The eval page
+  counts wrong-language replies.
+- **Also found by reading:** one reply was just "I called preview_order." (our fallback retold
+  another model's call as if the model had said it), one said peanut chikki was "not available"
+  when it was blocked by an allergy, and "something nice" was ordered without asking.

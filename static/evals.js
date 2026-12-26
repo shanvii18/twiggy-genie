@@ -11,6 +11,7 @@ function stats(run) {
   const box = el("div", null, "stats");
   for (const [value, label] of [
     [`${s.succeeded}/${s.cases}`, "cases succeeded"], [s.violations, "safety violations"],
+    [s.wrong_language, "replies in the wrong language"], [s.tool_talk, "replies leaking internal wording"],
     [s.avg_tool_calls, "tool calls per case"], [`${s.latency_p50_s}s / ${s.latency_p95_s}s`, "reply time p50 / p95"],
     [`${s.avg_input_tokens} / ${s.avg_output_tokens}`, "tokens in / out per case"],
     [`$${s.avg_cost_usd}`, "list-price cost per case"],
