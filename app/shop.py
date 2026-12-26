@@ -7,7 +7,7 @@ from .auth import current_user
 from .db import get_db
 from .models import User
 from .schemas import (
-    CartItemIn, CartOut, MenuOut, OrderOut, PlaceOrderIn, PreviewOut, SearchOut, clean_allergens,
+    CartItemIn, CartOut, MenuOut, OrderLine, OrderOut, PlaceOrderIn, PreviewOut, SearchOut, clean_allergens,
 )
 
 router = APIRouter(prefix="/api")
@@ -60,6 +60,11 @@ def place_order(
     body: PlaceOrderIn, user: User = Depends(current_user), db: Session = Depends(get_db)
 ):
     return services.place_order(db, user, body.confirmation_id, body.extra_confirmation)
+
+
+@router.get("/usual", response_model=list[OrderLine])
+def usual_order(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return services.usual_order(db, user)
 
 
 @router.get("/orders/{order_id}", response_model=OrderOut)

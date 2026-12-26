@@ -134,3 +134,12 @@ def test_cancel_only_while_placed_or_accepted(client, new_user, clock):
             assert code(again) == "CANNOT_CANCEL"
         else:
             assert r.status_code == 409 and code(r) == "CANNOT_CANCEL"
+
+
+def test_usual_is_the_most_frequent_order_of_this_user_only(client, new_user):
+    user, other = new_user(), new_user()
+    assert client.get("/api/usual", headers=user).json() == []
+    for dish_id in ("D0001", "D0001", "D0002"):
+        order(client, user, dish_id)
+    assert [i["dish_id"] for i in client.get("/api/usual", headers=user).json()] == ["D0001"]
+    assert client.get("/api/usual", headers=other).json() == []

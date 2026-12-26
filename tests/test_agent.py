@@ -289,3 +289,11 @@ def test_sample_buttons_reach_a_preview_in_basic_mode(client, sample):
     events = say(client, {"Authorization": f"Bearer {token}"}, sample)
     preview = next(e["preview"] for e in events if e["type"] == "preview")
     assert all(check["ok"] for check in preview["receipt"]), preview["receipt"]
+
+
+@pytest.mark.parametrize("message,veg", [
+    ("I am vegetarian", True), ("veg only please", True),
+    ("one veg biryani and one chicken biryani", False), ("something non-veg", False),
+])
+def test_veg_is_a_statement_not_a_dish_name(message, veg):
+    assert constraints.wants_veg(message) is veg

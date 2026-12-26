@@ -464,6 +464,24 @@ def _order_out(db: Session, order: Order) -> OrderOut:
     )
 
 
+def usual_order(db: Session, user: User) -> list[OrderLine]:
+    """The set of dishes this user ordered most often. Empty without past orders.
+
+    It only suggests: adding it to the cart runs every normal check again.
+    """
+    orders = db.scalars(
+        select(Order).where(Order.user_id == user.id, Order.cancelled_at.is_(None))
+        .order_by(Order.id)
+    ).all()
+    baskets = [_order_out(db, order).items for order in orders]
+    if not baskets:
+        return []
+    keys = [tuple((i.dish_id, i.quantity) for i in basket) for basket in baskets]
+    # Most frequent wins; a tie goes to the newest.
+    best = max(range(len(keys)), key=lambda n: (keys.count(keys[n]), n))
+    return baskets[best]
+
+
 def track_order(db: Session, user: User, order_id: int) -> OrderOut:
     return _order_out(db, _own_order(db, user, order_id))
 

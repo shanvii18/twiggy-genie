@@ -15,6 +15,7 @@ let token = localStorage.getItem("token");
 let cart = null;
 let busy = false;
 let following = null;
+let spoken = false;
 
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -191,7 +192,10 @@ function receipt(preview) {
 }
 
 function handle(event) {
-  if (event.type === "text") say("genie", event.text);
+  if (event.type === "text") {
+    say("genie", event.text);
+    if (spoken && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(event.text));
+  }
   else if (event.type === "error") problem(event.text);
   else if (event.type === "shield") add(h("div", { class: "shield" },
     h("strong", {}, "This looks like an attempt to get around the rules"),
@@ -213,6 +217,18 @@ function handle(event) {
       follow(event.order.order_id);
     }
   }
+}
+
+async function showUsual() {
+  $("usual")?.remove();
+  const items = await getJson("/api/usual").catch(() => []);
+  if (!items.length) return;
+  $("samples").hidden = false;
+  $("samples").prepend(h("button", { type: "button", id: "usual", class: "secondary", onclick: async () => {
+    for (const item of cart.items) await setQuantity(item.dish_id, 0);
+    for (const item of items) if (!(await setQuantity(item.dish_id, item.quantity))) return;
+    send("Preview my order");
+  } }, `Your usual: ${items.map((i) => i.name).join(", ")}`));
 }
 
 async function send(text) {
@@ -246,7 +262,7 @@ async function send(text) {
 function showLanding() {
   $("landing").hidden = false;
   $("app").hidden = true;
-  $("profile-btn").hidden = $("logout-btn").hidden = true;
+  $("profile-btn").hidden = $("logout-btn").hidden = $("new-chat-btn").hidden = true;
 }
 
 function signOut() {
@@ -267,7 +283,7 @@ async function showApp() {
     [getJson("/api/profile"), getJson("/api/chat"), getJson("/api/config"), getJson("/api/cart")]);
   $("landing").hidden = true;
   $("app").hidden = false;
-  $("profile-btn").hidden = $("logout-btn").hidden = false;
+  $("profile-btn").hidden = $("logout-btn").hidden = $("new-chat-btn").hidden = false;
   $("basic-banner").hidden = config.mode !== "basic";
   $("who").textContent = describe(profile);
   $("log").replaceChildren();
@@ -275,6 +291,7 @@ async function showApp() {
   if (!chat.history.length) say("genie", "Hi, I am Genie. What would you like to eat? Your diet and allergies are already saved.");
   $("samples").hidden = chat.history.length > 0;
   showCart(cartData);
+  showUsual();
   if (chat.last_order_id) follow(chat.last_order_id);
 }
 
@@ -330,6 +347,13 @@ $("demo-btn").addEventListener("click", async (e) => {
 $("login-btn").addEventListener("click", () => openForm("login-form"));
 $("account-close").addEventListener("click", () => $("account").close());
 $("logout-btn").addEventListener("click", signOut);
+$("new-chat-btn").addEventListener("click", async () => {
+  try {
+    await api("/api/chat", { method: "DELETE" });
+    pinned = null;
+    await showApp();
+  } catch (error) { problem(error.message); }
+});
 $("profile-btn").addEventListener("click", async () => {
   const profile = await getJson("/api/profile");
   const form = $("profile-form");
@@ -347,6 +371,26 @@ $("chat-form").addEventListener("submit", (e) => {
   $("message").value = "";
   send(text);
 });
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Recognition) {
+  const mic = $("mic");
+  mic.hidden = false;
+  mic.addEventListener("click", () => {
+    const listener = new Recognition();
+    listener.lang = "en-IN";
+    mic.disabled = true;
+    mic.textContent = "Listening";
+    listener.onresult = async (e) => {
+      spoken = true;
+      await send(e.results[0][0].transcript);
+      spoken = false;
+    };
+    listener.onerror = () => problem("I could not hear that. Please type it instead.");
+    listener.onend = () => { mic.disabled = false; mic.textContent = "Speak"; };
+    listener.start();
+  });
+}
 
 const closeSheet = () => { $("side").classList.remove("open"); $("cartbar").setAttribute("aria-expanded", "false"); };
 $("cartbar").addEventListener("click", () => {

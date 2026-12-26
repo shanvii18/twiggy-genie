@@ -34,8 +34,11 @@ def excluded_allergens(message: str) -> list[str]:
 
 
 def wants_veg(message: str) -> bool:
+    """A statement about the person or the whole meal. "veg biryani" is only a dish name."""
     text = re.sub(r"non[\s-]?veg\w*", " ", message.lower())
-    return bool(re.search(r"\b(veg|vegetarian|shakahari)\b|शाकाहारी", text))
+    return bool(re.search(
+        r"\b(vegetarian|shakahari|pure veg|veg only|only veg|i am veg|i'm veg)\b|शाकाहारी", text
+    ))
 
 
 def max_total(message: str) -> int | None:
