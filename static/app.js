@@ -380,14 +380,14 @@ if (Recognition) {
     const listener = new Recognition();
     listener.lang = "en-IN";
     mic.disabled = true;
-    mic.textContent = "Listening";
+    mic.classList.add("on");
     listener.onresult = async (e) => {
       spoken = true;
       await send(e.results[0][0].transcript);
       spoken = false;
     };
     listener.onerror = () => problem("I could not hear that. Please type it instead.");
-    listener.onend = () => { mic.disabled = false; mic.textContent = "Speak"; };
+    listener.onend = () => { mic.disabled = false; mic.classList.remove("on"); };
     listener.start();
   });
 }
