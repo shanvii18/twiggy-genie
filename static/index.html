@@ -7,7 +7,7 @@
   <meta name="description" content="Say what you want to eat. Genie checks diet, allergies, budget and delivery time, then asks before ordering.">
   <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&display=swap">
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -25,26 +25,32 @@
 
   <main id="main">
     <section id="landing" class="landing" hidden>
-      <div>
-        <h1>Dinner, checked before it is ordered.</h1>
-        <p class="lead">Tell Genie what you want, in English or Hinglish. It finds dishes that fit, shows you what it checked, and orders only after your yes.</p>
-        <p class="actions">
-          <button class="primary big" id="demo-btn">Try demo</button>
-          <button class="secondary big" id="login-btn">Log in or sign up</button>
-        </p>
-        <p class="hint">The demo user is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. No signup.</p>
-        <p class="error" id="landing-error" role="alert"></p>
+      <div class="board">
+        <div class="pitch">
+          <p class="hindi" lang="hi">पहले जाँच, फिर ऑर्डर।</p>
+          <h1>Dinner, checked before it is ordered.</h1>
+          <p class="lead">Tell Genie what you want, in English or Hinglish. It finds dishes that fit, shows you what it checked, and orders only after your yes.</p>
+          <p class="actions">
+            <button class="sun big" id="demo-btn">Try demo</button>
+            <button class="ghost big" id="login-btn">Log in or sign up</button>
+          </p>
+          <p class="hint">The demo user is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. No signup.</p>
+          <p class="error" id="landing-error" role="alert"></p>
+        </div>
+        <img class="thali" src="/static/art/thali.svg" alt="A steel thali with dal, sabzi, paneer, raita, roti, rice and a gulab jamun" width="440" height="440">
       </div>
-      <div class="hero">
-      <img class="thali" src="/static/art/thali.svg" alt="A steel thali with dal, sabzi, paneer, raita, roti, rice and a gulab jamun" width="300" height="300">
-      <div class="paper explain" aria-label="What Genie checks">
-        <h2>Checked by code on every order</h2>
-        <ul>
-          <li>Your diet</li><li>Your allergies</li><li>The restaurant is open</li>
-          <li>Your budget</li><li>Delivery time</li><li>Your own yes, after the preview</li>
-        </ul>
-        <p>The AI model cannot switch any of these off.</p>
-      </div>
+      <div class="below">
+        <h2>What are you craving?</h2>
+        <p class="hint">One tap starts the demo and asks Genie for it.</p>
+        <div class="cravings" data-start="demo"></div>
+        <div class="explain" aria-label="What Genie checks">
+          <h2>Checked by code on every order</h2>
+          <ul>
+            <li>Your diet</li><li>Your allergies</li><li>The restaurant is open</li>
+            <li>Your budget</li><li>Delivery time</li><li>Your own yes, after the preview</li>
+          </ul>
+          <p>The AI model cannot switch any of these off. <a href="/attacks">Try to break them.</a></p>
+        </div>
       </div>
     </section>
 
@@ -53,6 +59,7 @@
         <p class="banner" id="basic-banner" hidden>Basic mode: no AI model set, so only simple requests work.</p>
         <p class="who" id="who"></p>
         <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="cravings" id="cravings" data-start="chat" aria-label="Quick cravings"></div>
         <div class="samples" id="samples" aria-label="Sample requests"></div>
         <form id="chat-form" class="composer">
           <label for="message" class="sr">Your message</label>
