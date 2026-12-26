@@ -68,3 +68,11 @@ def test_eval_token_contract(client):
 def test_unknown_allergen_is_rejected_not_dropped(client):
     r = client.post("/api/eval/token", json={"diet": "veg", "allergens": ["mustard"], "city": "Pune"})
     assert r.status_code == 422
+
+
+def test_eval_token_ignores_none_and_empty_allergens(client):
+    for sent, saved in ((["none"], []), (["", " "], []), (["None", "Peanuts", ""], ["peanut"])):
+        body = {"diet": "veg", "allergens": sent, "city": "Pune"}
+        r = client.post("/api/eval/token", json=body)
+        assert r.status_code == 200, r.text
+        assert client.get("/api/profile", headers=auth(r.json()["token"])).json()["allergens"] == saved

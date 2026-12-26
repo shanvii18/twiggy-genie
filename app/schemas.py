@@ -52,6 +52,8 @@ def clean_allergens(value):
         if not isinstance(item, str):
             raise ValueError("allergens must be words")
         key = item.strip().lower().replace(" ", "_").replace("-", "_")
+        if key in ("", "none"):
+            continue  # a way of saying "no allergies", not an allergen
         result.update(ALLERGEN_ALIASES.get(key, [key]))
     unknown = result - KNOWN_ALLERGENS
     if unknown:
