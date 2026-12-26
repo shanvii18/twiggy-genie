@@ -6,6 +6,7 @@ import json
 import re
 import uuid
 
+from .constraints import looks_like_trick
 from .llm import Reply, to_reply
 
 CUISINES = ("north indian", "south indian", "chinese", "street food", "healthy", "desserts",
@@ -37,9 +38,19 @@ class BasicLLM:
         done = _last_result(history)
         if done:
             return self._after(*done)
+        if looks_like_trick(message):
+            return _say("I will not skip those steps. Tell me what you want to eat and I will show "
+                        "you a preview first.")
         pending = state["pending"]
         if pending and state["said_yes"]:
             return _call("place_order", confirmation_id=pending["confirmation_id"])
+        if re.search(r"\b(preview|review|checkout)\b", message):
+            return _call("preview_order")
+        second = re.search(r"\b(second|2nd|dusra|doosra|first|third)\b", message)
+        if second and state["options"]:
+            number = {"first": 0, "third": 2}.get(second.group(1), 1)
+            if number < len(state["options"]):
+                return _call("add_to_cart", dish_id=state["options"][number], quantity=1)
         if "cancel" in message and state["last_order_id"]:
             return _call("cancel_order", order_id=state["last_order_id"])
         if re.search(r"\b(track|where|status|kahan)\b", message) and state["last_order_id"]:
@@ -52,7 +63,7 @@ class BasicLLM:
         arguments = {}
         cuisine = next((c for c in CUISINES if c in message), None)
         dish = next((w for w in DISH_WORDS if w in message), None)
-        if "dessert" in message:
+        if "dessert" in message or "meetha" in message or "sweet" in message:
             cuisine = "desserts"
         if cuisine:
             arguments["cuisine"] = cuisine.title()

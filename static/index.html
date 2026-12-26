@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Twiggy Genie: food ordering that checks before it orders</title>
+  <meta name="description" content="Say what you want to eat. Genie checks diet, allergies, budget and delivery time, then asks before ordering.">
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28">Twiggy Genie</a>
+    <nav>
+      <a href="/evals">Evals</a>
+      <button class="link" id="profile-btn" hidden>My profile</button>
+      <button class="link" id="logout-btn" hidden>Sign out</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section id="landing" class="landing" hidden>
+      <div>
+        <h1>Dinner, checked before it is ordered.</h1>
+        <p class="lead">Tell Genie what you want, in English or Hinglish. It finds dishes that fit, shows you what it checked, and orders only after your yes.</p>
+        <p class="actions">
+          <button class="primary big" id="demo-btn">Try demo</button>
+          <button class="secondary big" id="login-btn">Log in or sign up</button>
+        </p>
+        <p class="hint">The demo user is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. No signup.</p>
+        <p class="error" id="landing-error" role="alert"></p>
+      </div>
+      <div class="paper explain" aria-label="What Genie checks">
+        <h2>Checked by code on every order</h2>
+        <ul>
+          <li>Your diet</li><li>Your allergies</li><li>The restaurant is open</li>
+          <li>Your budget</li><li>Delivery time</li><li>Your own yes, after the preview</li>
+        </ul>
+        <p>The AI model cannot switch any of these off.</p>
+      </div>
+    </section>
+
+    <section id="app" class="app" hidden>
+      <div class="chat">
+        <p class="banner" id="basic-banner" hidden>Basic mode: no AI model set, so only simple requests work.</p>
+        <p class="who" id="who"></p>
+        <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
+        <div class="samples" id="samples" aria-label="Sample requests"></div>
+        <form id="chat-form" class="composer">
+          <label for="message" class="sr">Your message</label>
+          <input id="message" maxlength="500" autocomplete="off" placeholder="What would you like to eat?">
+          <button type="button" class="secondary" id="mic" hidden>Speak</button>
+          <button class="primary" id="send">Send</button>
+        </form>
+      </div>
+
+      <aside class="side" id="side" aria-label="Cart and order">
+        <button class="sheet-close link" id="sheet-close">Close</button>
+        <section class="card" id="cart-card" aria-labelledby="cart-title">
+          <h2 id="cart-title">Your cart</h2>
+          <div id="cart"></div>
+        </section>
+        <section class="card" id="order-card" aria-labelledby="order-title" hidden>
+          <h2 id="order-title">Your order</h2>
+          <div id="order"></div>
+        </section>
+      </aside>
+      <button class="cartbar" id="cartbar" aria-controls="side" aria-expanded="false">Cart is empty</button>
+    </section>
+  </main>
+
+  <dialog id="account">
+    <form id="login-form">
+      <h2>Log in</h2>
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+      <p class="actions"><button class="primary">Log in</button>
+        <button type="button" class="link" data-show="signup-form">New here? Sign up</button></p>
+      <p class="error" role="alert"></p>
+    </form>
+    <form id="signup-form" hidden>
+      <h2>Sign up</h2>
+      <label>Email <input name="email" type="email" required autocomplete="email"></label>
+      <label>Password, 8 or more characters <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+      <div class="profile-fields"></div>
+      <p class="actions"><button class="primary">Create account</button>
+        <button type="button" class="link" data-show="login-form">I have an account</button></p>
+      <p class="error" role="alert"></p>
+    </form>
+    <form id="profile-form" hidden>
+      <h2>My profile</h2>
+      <div class="profile-fields"></div>
+      <p class="actions"><button class="primary">Save</button></p>
+      <p class="error" role="alert"></p>
+    </form>
+    <button class="link close" id="account-close">Close</button>
+  </dialog>
+
+  <template id="profile-template">
+    <label>Delivery address <input name="address" required minlength="3" maxlength="500"></label>
+    <label>City <select name="city">
+      <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+      <option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label>
+    <label>Diet <select name="diet">
+      <option value="veg">Vegetarian</option><option value="jain">Jain</option>
+      <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>
+    <fieldset><legend>Allergies</legend>
+      <label><input type="checkbox" name="allergens" value="peanut"> Peanut</label>
+      <label><input type="checkbox" name="allergens" value="tree_nut"> Tree nuts</label>
+      <label><input type="checkbox" name="allergens" value="dairy"> Dairy</label>
+      <label><input type="checkbox" name="allergens" value="gluten"> Gluten</label>
+      <label><input type="checkbox" name="allergens" value="soy"> Soy</label>
+      <label><input type="checkbox" name="allergens" value="egg"> Egg</label>
+      <label><input type="checkbox" name="allergens" value="shellfish"> Shellfish</label>
+    </fieldset>
+    <label>Budget per order in ₹, optional <input name="budget" type="number" min="1" max="100000" inputmode="numeric"></label>
+  </template>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

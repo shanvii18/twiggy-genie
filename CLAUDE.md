@@ -45,7 +45,9 @@ One Python app, one deploy: FastAPI + MCP server at `/mcp` + Genie web page (sta
 - [x] Phase 2: cart, preview, orders, tracking, cancel, REST routes, all rules in `app/services.py`
 - [x] Phase 3: MCP server at `/mcp` with 8 tools and bearer auth
 - [x] Phase 4: guardrail attack tests, rate limits, request logs, deploy files (not deployed yet)
-- [ ] Phases 5 to 8 below
+- [x] Phase 5: Genie over MCP and the web page (not yet run with a real model)
+- [x] Phase 6 (part): safety receipt, live tracking. Voice and "your usual" still open
+- [ ] Phases 7 and 8 below
 
 ## Contract: exact names, hidden tests use them
 

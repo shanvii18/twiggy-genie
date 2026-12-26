@@ -17,3 +17,9 @@
 - **Cause:** only the confirmation was claimed atomically, not the cart behind it.
 - **Fix:** `place_order` now deletes the cart rows in the same transaction and rolls back if
   another call already took them.
+
+## 26 Dec 2026: on a phone, the top of the safety receipt scrolled out of view
+
+- **Symptom:** in a 360px screenshot the dish, price and reason were hidden above the fold.
+- **Cause:** the chat always scrolled to the newest message.
+- **Fix:** the chat stops scrolling when the preview card reaches the top.

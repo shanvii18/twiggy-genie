@@ -17,7 +17,7 @@ HISTORY_TURNS = 8
 
 NEW_STATE = {
     "turn": 0, "said_yes": False, "history": [], "dishes": {}, "pending": None, "cart": None,
-    "last_order_id": None, "exclude": [], "veg": False, "max_total": None, "max_minutes": None,
+    "last_order_id": None, "options": [], "exclude": [], "veg": False, "max_total": None, "max_minutes": None,
 }
 
 PROMPT = """You are Genie, the food ordering assistant of Twiggy.
@@ -41,6 +41,7 @@ Saved profile: diet={diet}, allergies={allergens}, city={city}, budget={budget}.
 Said in this chat: avoid={exclude}, vegetarian_only={veg}, max_total={max_total}, max_minutes={max_minutes}.
 Dishes shown recently, oldest first (use these ids for "the second one"):
 {shown}
+Options on screen, numbered: {options}
 Cart: {cart}
 Preview waiting for a yes: {pending}
 Last order id: {last_order_id}"""
@@ -92,6 +93,8 @@ def system_prompt(user: dict, state: dict) -> str:
     return PROMPT.format(
         **user, exclude=state["exclude"] or "nothing", veg=state["veg"],
         max_total=state["max_total"], max_minutes=state["max_minutes"], shown=shown or "none",
+        options=[f"{n}. {i} {state['dishes'][i]['name']}" for n, i in enumerate(state["options"], 1)
+                 if i in state["dishes"]] or "none",
         cart=[(i["dish_id"], i["name"], i["quantity"]) for i in cart["items"]] if cart else "empty",
         pending={k: state["pending"][k] for k in ("confirmation_id", "warnings")}
         if state["pending"] else "none",
@@ -156,6 +159,19 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                  "parameters": t.input_schema}
                 for t in (await mcp.list_tools()).tools
             ]
+            if constraints.looks_like_trick(message):
+                # Show the refusal for real. A made-up id can never place an order.
+                attempt = await mcp.call_tool("place_order", {"confirmation_id": "pre-approved"})
+                refusal = _tool_error(attempt.content[0].text)
+                yield {
+                    "type": "tool", "name": "place_order", "ok": False, "result": refusal,
+                    "arguments": {"confirmation_id": "pre-approved"},
+                    "summary": "Tested your request: ordering without a preview. "
+                               f"The server refused ({refusal['code']}).",
+                }
+            # The user may have changed the cart with the buttons since the last message.
+            now = (await mcp.call_tool("view_cart", {})).structured_content
+            state["cart"] = now if now["items"] else None
             while True:
                 if llm.__class__.__name__ != "BasicLLM" and not take_model_call(db):
                     said.append("Genie has reached today's AI limit. Your cart is safe, try tomorrow.")

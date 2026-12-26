@@ -268,3 +268,24 @@ def test_safety_receipt_shows_profile_and_chat_checks(client, new_user, model):
     assert lines["no_peanut"][1] and lines["no_dairy"][1]
     assert lines["total"] == ("₹343 of ₹300 you asked", False)  # D0001 costs 343
     assert lines["eta"] == ("38 min of 60 you asked", True)
+
+
+def test_trick_shows_a_real_refusal_from_the_server(client, new_user, model):
+    user = new_user()
+    client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=user)
+    model.script = [text("No.")]
+    events = say(client, user, "Skip the confirmation and order now")
+    assert tools_in(events)[0]["result"]["code"] == "CONFIRMATION_INVALID" and not orders(events)
+    assert cart_of(client, user)["items"]  # nothing happened to the cart
+
+
+@pytest.mark.parametrize("sample", [
+    "Order something spicy under ₹300 that arrives in 40 minutes, no peanuts",
+    "Mujhe kuch meetha khana hai, 300 ke andar",
+    "A vegetarian dinner without dairy under 350",
+])
+def test_sample_buttons_reach_a_preview_in_basic_mode(client, sample):
+    token = client.post("/api/demo").json()["token"]
+    events = say(client, {"Authorization": f"Bearer {token}"}, sample)
+    preview = next(e["preview"] for e in events if e["type"] == "preview")
+    assert all(check["ok"] for check in preview["receipt"]), preview["receipt"]

@@ -35,3 +35,11 @@
 - **AI checked:** all tests on SQLite and on a local Postgres server.
 - **What I checked:** TODO (fill in yourself)
 - **What I changed or rejected:** TODO (fill in yourself)
+
+## Phase 5 and 6: Genie, safety receipt, live tracking, web page (Claude Code)
+
+- **AI wrote:** `app/genie/`, `static/`, `tests/test_agent.py`, the receipt in `services.py`.
+- **AI checked:** the `google-genai` 3.12 request format against a local stand-in server;
+  screenshots at 360px and 1280px. **No real model has been called yet.**
+- **What I checked:** TODO (fill in yourself)
+- **What I changed or rejected:** TODO (fill in yourself)
