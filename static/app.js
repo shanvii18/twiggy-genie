@@ -205,6 +205,23 @@ function receipt(preview) {
   add(card);
 }
 
+// The real steps of one reply: what ran, what was checked, and how long each took.
+function decided(trace, total) {
+  if (!trace.length) return;
+  const seconds = (ms) => (ms < 950 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+  const rows = trace.map((e) => h("li", {},
+    h("div", { class: "what" },
+      h("span", {}, e.type === "model"
+        ? (e.calls.length ? `Chose ${e.calls.join(", ")}` : "Wrote the reply")
+        : e.name),
+      h("span", { class: "took" }, seconds(e.ms))),
+    e.type === "model" ? h("small", {}, e.model)
+      : h("ul", {}, ...e.checks.map((c) => h("li", { class: c.ok ? "check" : "check no" }, c.label)))));
+  add(h("details", { class: "decided" },
+    h("summary", {}, `How Genie decided: ${trace.length} step${trace.length > 1 ? "s" : ""}, ${seconds(total)}`),
+    h("ol", {}, ...rows)));
+}
+
 function handle(event) {
   if (event.type === "text") {
     say("genie", event.text);
@@ -259,8 +276,11 @@ async function send(text) {
   const typing = add(h("div", { class: "typing" }, "Genie is checking"));
   try {
     const response = await api("/api/chat", { method: "POST", body: { message: text } });
+    const trace = [];
     await readEvents(response, (event) => {
-      if (event.type !== "done") handle(event);
+      if (event.type === "model" || event.type === "tool") trace.push(event);
+      if (event.type === "done") decided(trace, event.ms);
+      else if (event.type !== "model") handle(event);
       add(typing);
     });
     showCart(await getJson("/api/cart"));

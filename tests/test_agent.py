@@ -385,3 +385,14 @@ def test_a_dish_ruled_out_in_chat_is_refused_with_a_safe_one_from_the_screen():
     _, refusal = guard.before_call(state, "add_to_cart", {"dish_id": "D1"})
     assert refusal["code"] == "ALLERGEN_BLOCKED"
     assert refusal["details"]["instead"]["dish_id"] == "D2"
+
+
+def test_every_step_reports_its_time_and_what_was_checked(client, new_user):
+    events = say(client, new_user(diet="veg", allergens=["peanut"]), "veg food under 300")
+    steps = [e for e in events if e["type"] in ("model", "tool")]
+    assert steps and all(isinstance(e["ms"], int) and e["ms"] >= 0 for e in steps)
+    search = next(e for e in tools_in(events) if e["name"] == "search_restaurants")
+    labels = [c["label"] for c in search["checks"]]
+    assert "Your saved diet and allergies applied" in labels
+    assert "Added from your words: price up to ₹300" in labels
+    assert events[-1]["type"] == "done" and events[-1]["ms"] >= 0

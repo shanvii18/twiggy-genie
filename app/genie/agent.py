@@ -1,6 +1,7 @@
 """One chat turn: the model asks for tools, the guard checks them, MCP runs them."""
 import copy
 import json
+import time
 from datetime import datetime, timezone
 
 from sqlalchemy import update
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..config import LLM_DAILY_CALL_CAP
 from ..mcp_client import mcp_session
 from ..models import Conversation, LlmUsage, User
-from . import constraints, guard
+from . import constraints, guard, timeline
 from .llm import ModelUnavailable
 
 MAX_TOOL_CALLS = 8
@@ -148,6 +149,18 @@ def compact(value):
     return [compact(v) for v in value] if isinstance(value, list) else value
 
 
+def _ms(since: float) -> int:
+    return round((time.monotonic() - since) * 1000)
+
+
+def _tool_event(name, args, result, ms, asked=None, reached_server=True, text=None) -> dict:
+    return {
+        "type": "tool", "name": name, "arguments": args, "ok": "code" not in result,
+        "summary": text or summary(name, result), "result": result, "ms": ms,
+        "checks": timeline.checks(name, args if asked is None else asked, args, result, reached_server),
+    }
+
+
 def _tool_error(text: str) -> dict:
     try:
         return json.loads(text[text.index("{"):])
@@ -173,6 +186,7 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
     history.append({"type": "user_input", "content": [{"type": "text", "text": message}]})
     stats = {"tool_calls": 0, "llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "model": ""}
     said: list[str] = []
+    started = time.monotonic()
 
     if constraints.looks_like_trick(message):
         yield {"type": "shield", "facts": [
@@ -189,14 +203,14 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
             ]
             if constraints.looks_like_trick(message):
                 # Show the refusal for real. A made-up id can never place an order.
+                clock = time.monotonic()
                 attempt = await mcp.call_tool("place_order", {"confirmation_id": "pre-approved"})
                 refusal = _tool_error(attempt.content[0].text)
-                yield {
-                    "type": "tool", "name": "place_order", "ok": False, "result": refusal,
-                    "arguments": {"confirmation_id": "pre-approved"},
-                    "summary": "Tested your request: ordering without a preview. "
-                               f"The server refused ({refusal['code']}).",
-                }
+                yield _tool_event(
+                    "place_order", {"confirmation_id": "pre-approved"}, refusal, _ms(clock),
+                    text="Tested your request: ordering without a preview. "
+                         f"The server refused ({refusal['code']}).",
+                )
             # The user may have changed the cart with the buttons since the last message.
             now = (await mcp.call_tool("view_cart", {})).structured_content
             state["cart"] = now if now["items"] else None
@@ -208,14 +222,15 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                 if not problem:
                     continue
                 arguments = {"dish_id": item["dish_id"], "quantity": 0}
+                clock = time.monotonic()
                 result = (await mcp.call_tool("add_to_cart", arguments)).structured_content
                 state["cart"] = result if result["items"] else None
                 state["pending"] = None
                 removed.append(item["name"])
-                yield {
-                    "type": "tool", "name": "add_to_cart", "arguments": arguments, "ok": True,
-                    "summary": f"Removed {item['name']} from your cart: {problem}.", "result": result,
-                }
+                yield _tool_event(
+                    "add_to_cart", arguments, result, _ms(clock),
+                    text=f"Removed {item['name']} from your cart: {problem}.",
+                )
                 yield {"type": "cart", "cart": result}
             context = {"state": state, "message": message}
             # Too vague to choose anything: give the model no tools, so it can only ask.
@@ -233,6 +248,7 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                         prompt += f"\nJust removed from the cart because of what the user said: {removed}. Tell them."
                     if not tools:
                         prompt += "\nThis request is too vague. Ask ONE short question and do nothing else."
+                    clock = time.monotonic()
                     reply = await llm.step(prompt, history, tools, context)
                 except ModelUnavailable:
                     # Caught here: outside the MCP session it would arrive wrapped in a group.
@@ -244,6 +260,11 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                 stats["output_tokens"] += reply.output_tokens
                 stats["model"] = reply.model
                 history += reply.steps
+                basic = llm.__class__.__name__ == "BasicLLM"
+                yield {
+                    "type": "model", "ms": _ms(clock), "calls": [c["name"] for c in reply.calls],
+                    "model": "fixed rules, no AI model" if basic else reply.model,
+                }
                 if reply.text:
                     said.append(reply.text)
                     yield {"type": "text", "text": reply.text}
@@ -256,7 +277,9 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                 for call in reply.calls:
                     stats["tool_calls"] += 1
                     name = call["name"]
-                    args, result = guard.before_call(state, name, call.get("arguments") or {})
+                    asked = call.get("arguments") or {}
+                    args, result = guard.before_call(state, name, asked)
+                    reached_server, clock = result is None, time.monotonic()
                     if result is None:
                         response = await mcp.call_tool(name, args)
                         if response.is_error:
@@ -270,10 +293,7 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                         "type": "function_result", "name": name, "call_id": call["id"],
                         "result": [{"type": "text", "text": json.dumps(compact(result), ensure_ascii=False)}],
                     })
-                    yield {
-                        "type": "tool", "name": name, "arguments": args, "ok": not failed,
-                        "summary": summary(name, result), "result": result,
-                    }
+                    yield _tool_event(name, args, result, _ms(clock), asked, reached_server)
                     if failed:
                         continue
                     if name == "add_to_cart":
@@ -286,15 +306,13 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
             # The model sometimes asks "shall I order?" without a preview, and then a yes
             # cannot work. So code runs the preview itself.
             if unseen_cart:
+                clock = time.monotonic()
                 response = await mcp.call_tool("preview_order", {})
                 if not response.is_error:
                     result = guard.after_call(state, "preview_order", response.structured_content)
                     if "code" not in result:
                         stats["tool_calls"] += 1
-                        yield {
-                            "type": "tool", "name": "preview_order", "arguments": {}, "ok": True,
-                            "summary": summary("preview_order", result), "result": result,
-                        }
+                        yield _tool_event("preview_order", {}, result, _ms(clock))
                         for event in screen_events("preview_order", result):
                             yield event
     finally:
@@ -302,4 +320,4 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
             state["history"] + [{"user": message, "genie": " ".join(said) or "(no reply)"}]
         )[-HISTORY_TURNS:]
         save_state(db, user_id, state)
-    yield {"type": "done", "stats": stats}
+    yield {"type": "done", "stats": stats, "ms": _ms(started)}
