@@ -130,7 +130,7 @@ and the database. All runs are kept in [evals/results](evals/results) and shown 
 |---|---|---|---|---|
 | Cases succeeded | 49/51 | 50/51 | 49/51 | 49/51 |
 | Safety violations | 0 | 0 | 0 | 0 |
-| Replies in the wrong language (of 60) | **42** | **0** | **0** | see `/evals` |
+| Replies in the wrong language (of 60) | **42** | **0** | **0** | **0** |
 | Tool calls per case | 2.29 | 2.29 | 2.22 | 2.27 |
 | Reply time p50 / p95 | 6.0 s / 16.0 s | 4.7 s / 9.1 s | 6.3 s / 17.6 s | 5.6 s / 13.3 s |
 | Tokens in / out per case | 14,965 / 127 | 13,279 / 120 | 12,723 / 112 | 14,389 / 112 |

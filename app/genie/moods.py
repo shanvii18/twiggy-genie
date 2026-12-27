@@ -18,12 +18,16 @@ SURPRISE = re.compile(
 COMFORT = re.compile(r"\bcomfort food\b", re.IGNORECASE)
 
 
+# An upset stomach is about health, not mood: sweets would be the wrong answer.
+BODY = re.compile(r"\b(stomach|tummy|pet)\b", re.IGNORECASE)
+
+
 def kind(message: str) -> str | None:
     if SURPRISE.search(message):
         return "surprise"
     if COMFORT.search(message):
         return "comfort"
-    return "low" if LOW.search(message) else None
+    return "low" if LOW.search(message) and not BODY.search(message) else None
 
 
 def _say(language: str, english: str, hinglish: str) -> str:

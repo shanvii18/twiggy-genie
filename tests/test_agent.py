@@ -477,7 +477,7 @@ def web_user(client):
     ("I am really feeling sad and low, order something for me", "low"),
     ("Mood thoda off hai, kuch mangwa do", "low"),
     ("Aap choose karo", "surprise"), ("surprise me", "surprise"),
-    ("something low spice", None), ("a low calorie salad", None), ("paneer under 300", None),
+    ("something low spice", None), ("my stomach is upset, something light", None), ("a low calorie salad", None), ("paneer under 300", None),
 ])
 def test_moods_are_read_from_the_words(message, mood):
     assert moods.kind(message) == mood
