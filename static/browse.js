@@ -36,6 +36,7 @@ const veg = (type) => h("span", { class: `mark ${type}`, title: type === "nonveg
 async function loadRestaurants() {
   const box = $("restaurants");
   if (!box.childElementCount) box.replaceChildren(h("p", { class: "empty" }, "Finding kitchens"));
+  if (cuisine && !$("find").value.trim()) return showDishes(cuisine);
   const query = searchQuery($("find").value);
   for (const [key, value] of Object.entries(filters)) query.set(key, value);
   if (cuisine) query.set("cuisine", cuisine);
@@ -306,3 +307,67 @@ $("find").addEventListener("input", () => {
 });
 $("find-form").addEventListener("submit", () => { clearTimeout(typing); $("suggest").hidden = true; });
 document.addEventListener("click", (e) => { if (!e.target.closest(".wrap")) $("suggest").hidden = true; });
+
+// ---------- a category shows dishes, from every kitchen in the city ----------
+const CATEGORY = {
+  "North Indian": /paneer butter|kadai|dal makhani|butter chicken|rogan|paratha|chole|jeera|thali/i,
+  "South Indian": /dosa|idli|medu|upma|lemon rice|chettinad/i,
+  "Chinese": /noodle|manchurian|chilli paneer|fried rice|kung pao/i,
+  "Street Food": /pav|chaat|puri|dabeli|roll|chole/i,
+  "Desserts": /gulab|rasmalai|custard|brownie|chikki/i,
+  "Healthy": /salad|khichdi|bowl|sprouts|upma|idli/i,
+  "Seafood": /fish|prawn|crab/i,
+  "Biryani": /biryani/i,
+};
+const menus = new Map(); // city and profile -> every dish on every menu there
+
+async function cityDishes() {
+  const key = $("who").textContent;
+  if (!menus.has(key)) {
+    const { restaurants, closest } = await getJson("/api/restaurants");
+    const all = await Promise.all([...restaurants, ...closest].map((r) => getJson(`/api/restaurants/${r.restaurant_id}/menu`)));
+    menus.set(key, all.filter((m) => m.is_open).flatMap((m) =>
+      m.dishes.map((d) => ({ ...d, restaurant: m.name, restaurant_id: m.restaurant_id }))));
+  }
+  return menus.get(key);
+}
+
+const fits = (d) => !d.blocked_reasons.length
+  && (!filters.veg || d.veg_type === "veg") && (!filters.max_price || d.price <= Number(filters.max_price))
+  && (!filters.max_eta || d.eta_minutes <= Number(filters.max_eta))
+  && (!filters.min_rating || d.rating >= Number(filters.min_rating))
+  && (!filters.min_spice || d.spice_level >= Number(filters.min_spice));
+
+async function showDishes(name) {
+  const box = $("restaurants");
+  box.replaceChildren(h("p", { class: "empty" }, "Finding dishes"));
+  try {
+    const found = (await cityDishes()).filter((d) => CATEGORY[name].test(d.name) && fits(d)).sort((a, b) => b.rating - a.rating);
+    if (name !== cuisine) return; // another category was pressed meanwhile
+    // Take turns between dish names, so the first screen is not one dish again and again.
+    const byName = Map.groupBy(found, (d) => d.name.replace(/\s*\(.*?\)/g, ""));
+    const mixed = [];
+    for (let i = 0; mixed.length < Math.min(found.length, 40); i++)
+      for (const list of byName.values()) if (list[i] && mixed.length < 40) mixed.push(list[i]);
+    box.replaceChildren(h("h3", { class: "row-title" }, `${name}: ${found.length} dishes safe for you`),
+      found.length ? h("div", { class: "grid" }, ...mixed.map(dishCard))
+        : h("p", { class: "empty" }, "Nothing here fits your diet, allergies and filters. We never relax diet or allergens."));
+  } catch (error) {
+    box.replaceChildren(h("p", { class: "error" }, error.message));
+  }
+}
+
+function dishCard(d) {
+  return h("article", { class: "pick" },
+    h("div", { class: "pick-photo" }, h("img", { src: picture(d.name), alt: "", loading: "lazy" }), h("span", { class: "rating" }, `${d.rating} ★`)),
+    h("div", { class: "pick-body" }, h("b", {}, veg(d.veg_type), d.name),
+      h("button", { type: "button", class: "link", onclick: () => openMenu(d.restaurant_id) }, d.restaurant),
+      h("span", {}, `${d.eta_minutes} min`),
+      h("div", { class: "pick-foot" }, h("strong", {}, `₹${d.price}`),
+        h("button", { type: "button", class: "primary", "aria-label": `Add ${d.name}`, onclick: async (e) => {
+          const button = e.currentTarget;
+          const count = (cart.items.find((i) => i.dish_id === d.dish_id)?.quantity ?? 0) + 1;
+          if (await setQuantity(d.dish_id, count)) button.textContent = `Added ${count}`;
+          else showTab("genie");
+        } }, "Add"))));
+}
