@@ -53,7 +53,7 @@ async function loadRestaurants() {
     if (data.note) out.push(h("p", { class: "note" }, data.note));
     if (!query.toString()) out.push(...highlights(list));
     const rest = query.toString() ? list : list.filter((r) => !listed.has(r.restaurant_id));
-    out.push(h("h3", { class: "row-title" }, query.toString() ? "Matching restaurants" : "More restaurants"),
+    if (rest.length) out.push(h("h3", { class: "row-title" }, query.toString() ? "Matching restaurants" : "More restaurants"),
       h("div", { class: "grid" }, ...rest.map(restaurantCard)));
     box.replaceChildren(...out);
   } catch (error) {
