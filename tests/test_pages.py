@@ -56,3 +56,13 @@ def test_every_photo_the_page_uses_exists_and_is_credited():
     for name in names:
         assert (STATIC / "photos" / f"{name}.jpg").is_file(), name
         assert f"photos/{name}.jpg" in credits, name
+
+
+def test_every_dish_photo_exists_and_is_credited():
+    script = (STATIC / "app.js").read_text("utf-8")
+    slugs = re.findall(r'"([a-z-]+)"', re.search(r"const DISHES = new Set\((.*?)\)", script).group(1))
+    credits = (STATIC / "credits.html").read_text("utf-8")
+    assert len(slugs) > 30
+    for slug in slugs:
+        assert (STATIC / "dishes" / f"{slug}.jpg").is_file(), slug
+        assert f"dishes/{slug}.jpg" in credits, slug

@@ -74,7 +74,7 @@ function highlights(list) {
 function restaurantCard(r) {
   const open = r.dishes.length > 0;
   // The first dish we have a photograph for.
-  const cover = (r.dishes.find((d) => picture(d.name).includes("/photos/")) ?? r.dishes[0])?.name ?? r.cuisine;
+  const cover = (r.dishes.find((d) => !picture(d.name).includes("/art/")) ?? r.dishes[0])?.name ?? r.cuisine;
   return h("button", { type: "button", class: "place", onclick: () => openMenu(r.restaurant_id) },
     h("span", { class: "cover" }, h("img", { src: picture(cover), alt: "", loading: "lazy" }),
       open ? h("span", { class: "deal" }, `₹${cheapest(r)} for one`) : null,

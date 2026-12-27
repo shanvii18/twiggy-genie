@@ -98,12 +98,17 @@ const kindOf = (name) => ART.find(([, words]) => words.test(name.toLowerCase()))
 function art(name, size = 56) {
   return h("img", { class: "art", src: picture(name), alt: "", width: size, height: size, loading: "lazy" });
 }
-// A photo where we have one for that kind of dish, a drawing where we do not.
+// Each dish has its own photo. Where we have no true one, a near photo or a drawing is used.
+const DISHES = new Set(["aloo-paratha", "bhel-puri", "butter-chicken", "chettinad-chicken", "chicken-kathi-roll", "chocolate-brownie", "chole-bhature", "dabeli", "egg-biryani", "egg-fried-rice", "fish-fry", "fruit-custard", "grilled-chicken-bowl", "gulab-jamun", "hyderabadi-chicken-biryani", "idli-sambar", "jeera-rice", "kadai-paneer", "kung-pao-chicken", "lemon-rice", "masala-dosa", "medu-vada", "millet-khichdi", "mysore-masala-dosa", "paneer-butter-masala", "paneer-tikka-salad", "pani-puri", "pav-bhaji", "peanut-chikki", "rasmalai", "rava-upma", "rogan-josh", "schezwan-fried-rice", "sprouts-chaat", "vada-pav", "veg-hakka-noodles", "veg-manchurian", "veg-thali"]);
+const NEAR = { "veg-dum-biryani": "biryani", "paneer-biryani": "biryani", "quinoa-salad": "salad", "dal-makhani": "curry" };
 function picture(name) {
-  const kind = kindOf(name);
-  if (kind === "curry" && /chicken|mutton|egg|prawn/i.test(name)) return "/static/photos/nonveg.jpg";
-  return PHOTOS.includes(kind) ? `/static/photos/${kind}.jpg` : `/static/art/${kind}.svg`;
+  const slug = name.replace(/\s*\(.*?\)/g, "").trim().toLowerCase().replaceAll(" ", "-");
+  if (DISHES.has(slug)) return `/static/dishes/${slug}.jpg`;
+  if (NEAR[slug]) return `/static/photos/${NEAR[slug]}.jpg`;
+  // A whole cuisine name (a closed restaurant's cover) still gets a photo of its kind.
+  return SPECIAL.has(slug) ? `/static/art/${kindOf(name)}.svg` : `/static/photos/${PHOTOS.includes(kindOf(name)) ? kindOf(name) : "thali"}.jpg`;
 }
+const SPECIAL = new Set(["chilli-paneer", "mutton-biryani", "crab-masala", "prawn-curry"]);
 
 // ---------- cart ----------
 
