@@ -345,3 +345,7 @@ h1, h2, h3, .brand { font-weight: 800; letter-spacing: -0.02em; }
 /* A scaled full-width bar pushed the phone page sideways for a moment; lift it instead. */
 .cartbar.bump { animation: lift .35s ease-out; }
 @keyframes lift { 50% { transform: translateY(-4px); } }
+
+/* No single word left alone on a heading line; no curved lines through phone text. */
+h1, h2, h3 { text-wrap: balance; }
+@media (max-width: 640px) { .better svg { display: none; } }
