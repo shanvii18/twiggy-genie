@@ -101,7 +101,7 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | MCP server, 8 tools, bearer auth | Done |
 | Diet, allergen, consent and injection guardrails, with attack tests | Done |
 | Genie agent, safety receipt, live tracking | Done, run with a real model |
-| Hindi and Hinglish | Hinglish checked in evals. **Hindi (Devanagari) replies not checked** |
+| Hindi and Hinglish | Hinglish checked in evals. Hindi (Devanagari): one full order checked live on 27 Dec, not part of the evals |
 | Voice input and spoken replies | Built on the browser's speech API, **not tested with a microphone** |
 | "Your usual" | Done |
 | Eval runner and `/evals` page | Done, 4 runs saved |
