@@ -67,7 +67,8 @@ The **Connect your AI** page (`/connect`) makes a test token and fills these in 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`,
 `place_order`, `track_order`, `cancel_order`.
 
-Checked on a local server: MCP Inspector, and the Claude Desktop `mcp-remote` command, both list the 8 tools. Neither Claude Desktop nor Cursor itself has been tried yet.
+Checked against the live server with MCP Inspector ([transcript](docs/MCP_INSPECTOR.md)). The Claude Desktop
+`mcp-remote` command was checked on a local server. Neither Claude Desktop nor Cursor itself has been tried.
 
 ## Run it locally
 
@@ -112,6 +113,11 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Allergy and diet question before the demo and on every new chat | Done |
 | One cart from several restaurants (web accounts), one order each | Done |
 | Public deployment (Render + Neon, Singapore) | Done |
+| Moods and "surprise me", by code over MCP | Done. A fixed word list, not the model |
+| Web visitors are shown choices; nothing is added until they ask | Done (test tokens act and preview) |
+| Category pages showing the city's safe dishes, search suggestions | Done |
+| Dish photos | Representative photos by dish name; a drawing where no true photo was found |
+| Payment | Not built. No money is taken anywhere |
 | Group orders | Not built, on purpose |
 
 ## Eval results
@@ -143,8 +149,6 @@ slowed by 13 rate-limit errors on the free tier.
 
 - The Gemini free tier allows 500 requests a day per model. After that Genie uses the fallback model,
   and when both are used up it says the model is busy. The Attack Lab and MCP need no model.
-- The eval runs are older than the blocked-dish and timeline changes.
-
 - In a third-party MCP client the server cannot prove that a human said yes. It can only force a preview
   and a second step (and `extra_confirmation` above ₹2,000 or the budget).
 - Rate limits are per server and in memory. The address comes from `X-Forwarded-For`, which a caller can

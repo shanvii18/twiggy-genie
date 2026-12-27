@@ -73,6 +73,8 @@ erDiagram
 | No tool takes address, diet or user id | Injected text has nothing to change | Profile changes need the web or REST |
 | Confirmation: random, one user, 10 minutes, single use, cart hash | Stops fake, stale and double orders | A second preview after any change |
 | Code filters and ranks, the model understands and explains | Predictable and cheap | Less "creative" picking |
+| A web visitor who only asks is shown choices; code refuses the add | Nobody finds food in their cart that they did not choose | One more tap. Test tokens keep act-and-preview, as the contest intents expect |
+| Moods and "surprise me" are read by code and run through the same guard and MCP tools | Works when the model is busy, and cannot skip an allergy or the yes | Only the listed words are understood |
 | Chat memory is plain text of 8 turns plus the dishes shown | Small prompts, works across models | The model forgets older detail |
 
 ## At 100x traffic

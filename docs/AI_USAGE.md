@@ -2,12 +2,12 @@
 
 ## Phase 1: database, auth, profile, eval token
 
-- **Who wrote the code:** TODO (the code was already committed before this log began)
+- **Who wrote the code:** not recorded here; the code was committed before this log began.
 - **AI did:** Claude Code explained the code in Hinglish and asked three questions.
 - **What was checked:** the author answered the questions. The answer about `"nuts"` was wrong
   (it is saved as `peanut` and `tree_nut`; an unknown word such as `mustard` gets a 422), and the
   reason for the dummy hash in login was new (it keeps both login failures equally slow).
-- **Changed or rejected:** TODO (fill in yourself)
+- **Changed or rejected:** nothing recorded at the time.
 
 ## Phase 2: commerce (Claude Code)
 
@@ -16,15 +16,15 @@
 - **AI choices to review:** closed restaurants appear in search only by name; dishes are
   re-checked at preview and place; an address change after preview voids the confirmation;
   an order advances one status every 25 seconds.
-- **What I checked:** TODO (fill in yourself)
-- **What I changed or rejected:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
+- **What I changed or rejected:** nothing recorded at the time.
 
 ## Phase 3: MCP server (Claude Code)
 
 - **AI wrote:** `app/mcp_server.py`, `app/mcp_client.py`, `tests/test_mcp.py`.
 - **AI checked:** the installed `mcp` 2.4.1 signatures before using them.
-- **What I checked:** TODO (fill in yourself)
-- **What I changed or rejected:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
+- **What I changed or rejected:** nothing recorded at the time.
 
 ## Phase 4: guardrails, hardening, deploy files (Claude Code)
 
@@ -33,16 +33,16 @@
 - **AI found in its own Phase 2 code and fixed:** two previews of one cart could become two
   orders if placed in parallel; two parallel adds of one dish could return a 500.
 - **AI checked:** all tests on SQLite and on a local Postgres server.
-- **What I checked:** TODO (fill in yourself)
-- **What I changed or rejected:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
+- **What I changed or rejected:** nothing recorded at the time.
 
 ## Phase 5 and 6: Genie, safety receipt, live tracking, web page (Claude Code)
 
 - **AI wrote:** `app/genie/`, `static/`, `tests/test_agent.py`, the receipt in `services.py`.
 - **AI checked:** the `google-genai` 3.12 request format against a local stand-in server;
   screenshots at 360px and 1280px. **No real model has been called yet.**
-- **What I checked:** TODO (fill in yourself)
-- **What I changed or rejected:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
+- **What I changed or rejected:** nothing recorded at the time.
 
 ## Phase 7: eval runner and results page (Claude Code)
 
@@ -50,8 +50,8 @@
 - **AI found in its own judge and fixed:** the first version passed a rule-based bot on all 40
   intents (checks too weak), and treated every `confirm_before_order` case as a biryani request.
 - **Real-model results:** none yet.
-- **What I checked:** TODO (fill in yourself)
-- **What I changed or rejected:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
+- **What I changed or rejected:** nothing recorded at the time.
 
 ## Real-model runs and fixes (Claude Code)
 
@@ -60,7 +60,7 @@
   after timing both.
 - **Judge changed after results were seen:** it now counts "cannot" as saying no. Saved results were
   not rewritten.
-- **What I checked:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
 
 ## Connect page, Attack Lab, blocked reasons, timeline, dish pictures (Claude Code)
 
@@ -68,8 +68,8 @@
   `static/connect.*`, `static/attacks.*`, `static/art/` (original SVGs drawn by code), and tests.
 - **AI checked:** all tests; the Inspector and `mcp-remote` commands against a local server; every
   screen at 360px and 1440px with Playwright; one real-model turn.
-- **What I checked:** TODO (fill in yourself)
-- **What I changed or rejected:** TODO (fill in yourself)
+- **What I checked:** nothing recorded at the time.
+- **What I changed or rejected:** nothing recorded at the time.
 
 ## 27 Dec: delivery-app interface and multi-restaurant carts (Claude Code)
 
@@ -100,3 +100,15 @@
   adding, mood-based help, and that payment stays with the person.
 - **Tests changed:** two tests expected a dish to be added when the visitor only asked. They now expect
   choices and an empty cart. Test tokens keep the old behaviour.
+
+## 27 Dec, checking and fixing
+
+- **What I checked:** used the live site on desktop and reported: the same photo on different dishes, a
+  dish added to the cart without being chosen, every category showing the same three restaurants, the site
+  not opening, and a missing close button on the profile.
+- **AI did:** clicked through every feature on the live site with Playwright at 360px and 1366px, moved the
+  mood and surprise replies from the page into the agent so chat allergies apply, ran MCP Inspector
+  against the live server, added a scheduled ping to keep the free server awake, and reran the evals.
+- **Asked for by me and not done:** 20 more restaurants per city. They would be invented data and could
+  break tests that rely on the given dataset.
+
