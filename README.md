@@ -5,7 +5,7 @@
 Diet, allergies, budget and the user's consent are enforced by code, so they hold even if the
 language model is wrong or tricked. The same rules serve the web page, the REST API and any MCP client.
 
-- **Live link:** https://twiggy-genie-rtmg.onrender.com (free hosting: the first visit after a quiet spell can take about a minute)
+- **Live link:** https://twiggy-genie-rtmg.onrender.com (free hosting: if the first visit shows an error or loads slowly, wait a minute and reload)
 - **Built with:** FastAPI, MCP (Streamable HTTP), Postgres, Gemini, plain HTML/CSS/JS
 
 | On a phone | Allergies are asked first | One receipt for two restaurants |
@@ -104,7 +104,7 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Hindi and Hinglish | Hinglish checked in evals. **Hindi (Devanagari) replies not checked** |
 | Voice input and spoken replies | Built on the browser's speech API, **not tested with a microphone** |
 | "Your usual" | Done |
-| Eval runner and `/evals` page | Done, 3 runs saved |
+| Eval runner and `/evals` page | Done, 4 runs saved |
 | Connect your AI page (`/connect`) | Done, Cursor and Claude Desktop apps not tried |
 | Attack Lab (`/attacks`), six attacks on the real MCP server | Done |
 | Blocked dish: why, and the closest safe option | Done |

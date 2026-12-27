@@ -47,7 +47,7 @@ One Python app, one deploy: FastAPI + MCP server at `/mcp` + Genie web page (sta
 - [x] Phase 4: guardrail attack tests, rate limits, request logs, deploy files (live at https://twiggy-genie-rtmg.onrender.com)
 - [x] Phase 5: Genie over MCP and the web page, run with a real model
 - [x] Phase 6: safety receipt, live tracking, "your usual", voice (voice not tried with a microphone)
-- [x] Phase 7: 3 real-model eval runs saved, latest 49/51 with 0 violations; before and after in README
+- [x] Phase 7: 4 real-model eval runs saved, latest 49/51 with 0 violations; before and after in README
 - [ ] Phase 8: README, ARCHITECTURE, CI, deploy files written; live on Render; eval not rerun on the latest code
 
 ## Contract: exact names, hidden tests use them
