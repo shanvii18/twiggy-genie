@@ -72,5 +72,8 @@ document.getElementById("all").addEventListener("click", async (event) => {
 });
 
 getJson("/api/attacks")
-  .then((list) => document.getElementById("attacks").replaceChildren(...list.map(card)))
+  .then((list) => {
+    document.getElementById("attacks").replaceChildren(...list.map(card));
+    document.getElementById("all").disabled = false; // only once there is something to run
+  })
   .catch((error) => { document.getElementById("error").textContent = error.message; });
