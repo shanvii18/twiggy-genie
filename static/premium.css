@@ -349,3 +349,11 @@ h1, h2, h3, .brand { font-weight: 800; letter-spacing: -0.02em; }
 /* No single word left alone on a heading line; no curved lines through phone text. */
 h1, h2, h3 { text-wrap: balance; }
 @media (max-width: 640px) { .better svg { display: none; } }
+
+/* The "Yes" button stays on screen while the receipt is being read. */
+.receipt { overflow: visible; }
+.receipt .actions { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: .6rem 0; margin-bottom: 0; }
+.receipt .actions { display: flex; gap: .5rem; border-top: 1px dashed var(--line); }
+@media (max-width: 640px) {
+  .receipt .actions button { flex: 1 1 auto; min-width: 0; padding: .55rem .35rem; font-size: .85rem; white-space: nowrap; }
+}
