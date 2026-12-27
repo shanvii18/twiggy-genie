@@ -175,6 +175,7 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
     state = load_state(db, user)
     read_message(state, message)
     state["may_change"] = guard.may_change_cart(state, message)
+    state["ask_first"] = services.may_mix(user) and not guard.wants_add(state, message)
     state["conflict"] = False
     profile = {
         "diet": user.diet, "allergens": user.allergens or "none", "city": user.city,

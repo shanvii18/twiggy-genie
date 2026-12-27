@@ -357,6 +357,7 @@ async function showUsual() {
 }
 
 async function send(text) {
+  if (localReply(text)) return;
   text = text.trim();
   if (!text || busy) return;
   showTab("genie"); // the reply and the receipt appear in the chat
@@ -567,3 +568,54 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
     e.currentTarget.style.setProperty("--px", ((e.clientX - box.left) / box.width - 0.5).toFixed(3));
     e.currentTarget.style.setProperty("--py", ((e.clientY - box.top) / box.height - 0.5).toFixed(3));
   });
+
+// ---------- moods and surprises ----------
+// Worked out on the page from fixed words, so they work even when the AI model is busy.
+const LOW = /\b(sad|low|upset|lonely|stressed|heartbroken|bad day|udaas|udas|dukhi|mood (off|kharab))\b|उदास/i;
+const SURPRISE = /\bsurprise\b/i;
+const HINGLISH = /\b(hu|hoon|hun|mera|mujhe|merko|meri|krde|kardo|kuch|kch|yaar|aaj|lag)\b/i;
+// A message with a limit or an allergy in it goes to Genie, which records it.
+const HAS_LIMIT = /\d|allerg|without|bina|no (peanut|dairy|gluten|egg|soy|nut)/i;
+
+function localReply(text) {
+  const words = (text ?? "").trim();
+  if (!words || HAS_LIMIT.test(words) || !(LOW.test(words) || SURPRISE.test(words))) return false;
+  showTab("genie");
+  say("user", words);
+  if (SURPRISE.test(words)) { surprise(); return true; }
+  const hi = HINGLISH.test(words);
+  say("genie", hi ? "Arre, sorry ki aaj accha nahi lag raha. Kya karun aapke liye?"
+    : "Sorry you are feeling low. What would help right now?");
+  add(h("div", { class: "moods" },
+    h("button", { type: "button", class: "primary", onclick: comfortFood }, hi ? "Comfort food dikhao" : "Show me comfort food"),
+    h("button", { type: "button", class: "secondary", onclick: surprise }, hi ? "Surprise me, aap choose karo" : "Surprise me, you choose")));
+  return true;
+}
+
+// Dishes this user can have. The server marks the rest from the saved profile.
+async function safeDishes(cuisine) {
+  const data = await getJson(`/api/restaurants${cuisine ? `?cuisine=${encodeURIComponent(cuisine)}` : ""}`);
+  return data.restaurants.flatMap((r) => r.dishes.filter((d) => !d.blocked_reasons.length)
+    .map((d) => ({ ...d, restaurant: r.name, cuisine: r.cuisine })));
+}
+
+async function comfortFood() {
+  try {
+    const found = [...await safeDishes("Desserts"), ...await safeDishes("Street Food")]
+      .sort((a, b) => b.rating - a.rating).slice(0, 9);
+    if (!found.length) return say("genie", "I could not find a safe comfort dish near you. Try Explore.");
+    say("genie", "Sweet things and street food that are safe for you. Pick what feels right.");
+    options(found.map((d) => ({ ...d, reason: "Comfort food, safe for you" })));
+  } catch (error) { problem(error.message); }
+}
+
+async function surprise() {
+  try {
+    const budget = (await getJson("/api/profile")).budget ?? 500;
+    const found = (await safeDishes("")).filter((d) => d.price <= budget).sort((a, b) => b.rating - a.rating).slice(0, 12);
+    if (!found.length) return say("genie", "Nothing safe fits your budget right now. Try Explore.");
+    const pick = found[Math.floor(Math.random() * found.length)];
+    say("genie", `I picked ${pick.name} from ${pick.restaurant}: ₹${pick.price}, rated ${pick.rating}. Check it below. Nothing is ordered until you press Yes.`);
+    if (await setQuantity(pick.dish_id, 1)) await reviewOrder();
+  } catch (error) { problem(error.message); }
+}

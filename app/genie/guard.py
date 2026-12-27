@@ -21,6 +21,19 @@ def may_change_cart(state: dict, message: str) -> bool:
     return bool(agreed or CHANGE_WORDS.search(message))
 
 
+# The user told us to act, or picked one of the choices.
+ADD_WORDS = re.compile(
+    r"\b(add|order|buy|get me|bring|yes|haan|first|second|third|1st|2nd|3rd|this one|that one|pehla|doosra|dusra|"
+    r"teesra|tisra|wala|wali|mangwa\w*|mangao|manga do|kar ?do|kar ?de|kr ?do|kr ?de|daal\w*|dalo|make it|"
+    r"do kar|swap|replace|you choose|choose for me)\b|ऑर्डर|मंगवा",
+    re.IGNORECASE,
+)
+
+
+def wants_add(state: dict, message: str) -> bool:
+    return bool(state["said_yes"] or CHANGE_WORDS.search(message) or ADD_WORDS.search(message))
+
+
 def other_restaurant(state: dict) -> None:
     """The dish is from a second restaurant. The cart stays as it is until the user decides."""
     state["asked_replace"] = True
@@ -79,6 +92,11 @@ def before_call(state: dict, name: str, args: dict) -> tuple[dict, dict | None]:
                 "DIFFERENT_RESTAURANT", "Your cart was left as it is. Ask before changing it.",
                 "Ask the user whether to replace the cart, and stop.",
             )
+    if name == "add_to_cart" and args.get("quantity", 1) != 0 and state.get("ask_first"):
+        return args, block(
+            "CHOICE_NEEDED", "Not added yet. Pick the one you like.",
+            "Do not add anything. Show the choices, ask which one, and stop.",
+        )
     if name == "search_restaurants":
         if state["exclude"]:
             args["exclude_allergens"] = sorted(
@@ -159,7 +177,8 @@ def after_call(state: dict, name: str, result: dict) -> dict:
             _remember_dishes(state, r["name"], r["dishes"])
         # The numbered choices the user sees, so "the second one" has one meaning.
         groups = result["restaurants"] if not result["note"] else result["closest"]
-        picks = [(r, r["dishes"][0]) for r in groups if r["dishes"]][:3]
+        # One dish from each restaurant first, then their second dishes, up to nine.
+        picks = [(r, r["dishes"][i]) for i in range(3) for r in groups if len(r["dishes"]) > i][:9]
         state["options"] = [d["dish_id"] for _, d in picks]
         result["options"] = [{**d, "restaurant": r["name"], "cuisine": r.get("cuisine", "")} for r, d in picks]
         if result["instead"]:

@@ -36,6 +36,7 @@ class BasicLLM:
     async def step(self, system: str, history: list[dict], tools: list[dict], context: dict) -> Reply:
         state, message = context["state"], context["message"].lower()
         done = _last_result(history)
+        self.ask_first = state.get("ask_first", False)
         if done:
             return self._after(*done)
         if looks_like_trick(message):
@@ -92,6 +93,8 @@ class BasicLLM:
                     for r in result["closest"] for d in r["dishes"][:1]
                 )
                 return _say(f"{result['note']} {options}".strip())
+            if self.ask_first:
+                return _say("Here are some choices. Press Add to cart on the one you like.")
             for r in result["restaurants"]:
                 if r["dishes"]:
                     return _call("add_to_cart", dish_id=r["dishes"][0]["dish_id"], quantity=1)

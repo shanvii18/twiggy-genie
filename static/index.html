@@ -26,22 +26,38 @@
 
   <main id="main">
     <section id="landing" class="landing" hidden>
-      <div class="hero">
+      <div class="hero cine">
+        <div class="slides" aria-hidden="true">
+          <img src="/static/photos/hero.jpg" alt=""><img src="/static/photos/slide_biryani.jpg" alt=""><img src="/static/photos/slide_noodles.jpg" alt=""><img src="/static/photos/slide_sweet.jpg" alt=""><img src="/static/photos/slide_thali.jpg" alt="">
+        </div>
         <div class="pitch">
-          <p class="hindi" lang="hi">पहले जाँच, फिर ऑर्डर।</p>
+          <p class="wordmark">Twiggy <b>Genie</b></p>
           <h1>Good Food. <em>Great Moments.</em></h1>
-          <p class="lead">Discover food from restaurants around you. Say what you want, and Genie checks your diet, allergies and budget before anything is ordered.</p>
+          <p class="lead">Say what you want. Genie checks your diet, allergies and budget, and orders only after your yes.</p>
           <p class="actions">
             <button class="sun big" id="demo-btn">ORDER NOW</button>
             <button class="ghost big" id="explore-btn">EXPLORE RESTAURANTS</button>
           </p>
           <p class="hint">No signup needed. <button class="link" id="login-btn">Log in or sign up</button></p>
           <p class="error" id="landing-error" role="alert"></p>
+          <a class="scroll-down" href="#better">Scroll down &darr;</a>
         </div>
-        <figure class="feast">
-          <img src="/static/photos/hero.jpg" alt="A table full of Indian dishes: curries, kebabs and breads seen from above">
-          <figcaption><span>Checked for your allergies</span><span>Ordered only after your yes</span></figcaption>
-        </figure>
+      </div>
+      <div class="better" id="better">
+        <svg viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M160 0C40 120 100 190 190 250S260 470 0 520"/><path d="M880 0C900 180 1080 200 1060 340S940 430 1010 440 1100 250 1200 260"/>
+        </svg>
+        <img class="fly f1" src="/static/photos/momos.jpg" alt="">
+        <img class="fly f2" src="/static/photos/sweet.jpg" alt="">
+        <img class="fly f3" src="/static/photos/noodles.jpg" alt="">
+        <img class="fly f4" src="/static/photos/salad.jpg" alt="">
+        <h2>Better food, safer for you</h2>
+        <p>Find something new to eat, checked against your allergies before it ever reaches your cart.</p>
+        <div class="stats-card">
+          <div><b>120</b><span>restaurants</span></div>
+          <div><b>3,000</b><span>dishes</span></div>
+          <div><b>6</b><span>cities</span></div>
+        </div>
       </div>
       <div class="below">
         <h2>What are you craving?</h2>
@@ -94,13 +110,16 @@
               <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
               <span><b id="where-city">Your city</b><small id="where-address">Change delivery details</small></span>
             </button>
+            <div class="wrap">
             <form class="find" id="find-form" role="search">
               <label for="find" class="sr">Search a dish or restaurant</label>
               <input id="find" type="search" maxlength="100" placeholder="Search for restaurant or dish">
               <button class="primary">Search</button>
             </form>
+              <div class="suggest" id="suggest" hidden></div>
+            </div>
           </div>
-          <h3 class="mind">What's on your mind?</h3>
+          <h3 class="mind">Inspiration for your order</h3>
           <div class="cravings" id="cuisines" aria-label="Cuisines"></div>
           <div class="pills" id="filters" aria-label="Filters"></div>
           <div class="places" id="restaurants"></div>
@@ -166,6 +185,7 @@
   </dialog>
 
   <dialog id="account">
+    <button type="button" class="x" id="account-close" aria-label="Close">&times;</button>
     <form id="login-form">
       <h2>Log in</h2>
       <label>Email <input name="email" type="email" required autocomplete="email"></label>
@@ -189,7 +209,6 @@
       <p class="actions"><button class="primary">Save</button></p>
       <p class="error" role="alert"></p>
     </form>
-    <button class="link close" id="account-close">Close</button>
   </dialog>
 
   <template id="profile-template">

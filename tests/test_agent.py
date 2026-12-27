@@ -282,16 +282,34 @@ def test_trick_shows_a_real_refusal_from_the_server(client, new_user, model):
     assert cart_of(client, user)["items"]  # nothing happened to the cart
 
 
-@pytest.mark.parametrize("sample", [
-    "Order something spicy under ₹300 that arrives in 40 minutes, no peanuts",
+def test_asking_to_order_reaches_a_preview_in_basic_mode(client):
+    token = client.post("/api/demo").json()["token"]
+    events = say(client, {"Authorization": f"Bearer {token}"},
+                 "Order something spicy under ₹300 that arrives in 40 minutes, no peanuts")
+    preview = next(e["preview"] for e in events if e["type"] == "preview")
+    assert all(check["ok"] for check in preview["receipt"]), preview["receipt"]
+
+
+# Changed on 27 Dec at the user's request: a web visitor who only asks is shown choices.
+@pytest.mark.parametrize("message", [
     "Mujhe kuch meetha khana hai, 300 ke andar",
     "A vegetarian dinner without dairy under 350",
 ])
-def test_sample_buttons_reach_a_preview_in_basic_mode(client, sample):
+def test_only_asking_shows_choices_and_adds_nothing(client, message):
     token = client.post("/api/demo").json()["token"]
-    events = say(client, {"Authorization": f"Bearer {token}"}, sample)
-    preview = next(e["preview"] for e in events if e["type"] == "preview")
-    assert all(check["ok"] for check in preview["receipt"]), preview["receipt"]
+    headers = {"Authorization": f"Bearer {token}"}
+    events = say(client, headers, message)
+    search = next(e for e in events if e["type"] == "tool" and e["name"] == "search_restaurants")
+    assert search["result"]["options"] and not any(e["type"] == "preview" for e in events)
+    assert not cart_of(client, headers)["items"]
+
+
+def test_the_model_cannot_add_for_a_visitor_who_only_asked(client, model):
+    user = {"Authorization": f"Bearer {client.post('/api/demo').json()['token']}"}
+    model.script = [tool("add_to_cart", dish_id="D0001"), text("Which one would you like?")]
+    events = say(client, user, "what is good for dinner")
+    assert tools_in(events)[0]["result"]["code"] == "CHOICE_NEEDED"
+    assert not cart_of(client, user)["items"]
 
 
 @pytest.mark.parametrize("message,veg", [

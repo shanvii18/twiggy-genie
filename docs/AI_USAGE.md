@@ -91,3 +91,12 @@
 - **AI wrote:** new cloche logo, one-photograph hero, full-width marketplace after ORDER NOW, Ask Genie
   welcome screen and recommendation cards, new cart panel.
 - **Changed or rejected by me:** rejected the floating round photos, the old logo and the plain chat screen.
+
+## 27 Dec, fourth round
+
+- **AI wrote:** changing-photo front page, search suggestions, close button on the profile, mood and
+  surprise replies, and a rule that nothing is added for a visitor who has only asked.
+- **Asked for by me:** the Zomato-style front page and search (from my screen recordings), no automatic
+  adding, mood-based help, and that payment stays with the person.
+- **Tests changed:** two tests expected a dish to be added when the visitor only asked. They now expect
+  choices and an empty cart. Test tokens keep the old behaviour.

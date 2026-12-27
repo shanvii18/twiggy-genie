@@ -36,10 +36,9 @@ const veg = (type) => h("span", { class: `mark ${type}`, title: type === "nonveg
 async function loadRestaurants() {
   const box = $("restaurants");
   if (!box.childElementCount) box.replaceChildren(h("p", { class: "empty" }, "Finding kitchens"));
-  const query = new URLSearchParams(filters);
+  const query = searchQuery($("find").value);
+  for (const [key, value] of Object.entries(filters)) query.set(key, value);
   if (cuisine) query.set("cuisine", cuisine);
-  const text = $("find").value.trim();
-  if (text) query.set("text", text);
   try {
     const data = await getJson(`/api/restaurants?${query}`);
     const list = data.restaurants.some((r) => r.dishes.length) ? data.restaurants : data.closest;
@@ -78,7 +77,7 @@ function restaurantCard(r) {
   const cover = (r.dishes.find((d) => picture(d.name).includes("/photos/")) ?? r.dishes[0])?.name ?? r.cuisine;
   return h("button", { type: "button", class: "place", onclick: () => openMenu(r.restaurant_id) },
     h("span", { class: "cover" }, h("img", { src: picture(cover), alt: "", loading: "lazy" }),
-      open ? h("span", { class: "deal" }, `Starts at ₹${cheapest(r)}`) : null,
+      open ? h("span", { class: "deal" }, `₹${cheapest(r)} for one`) : null,
       h("span", { class: "time" }, open ? `${fastest(r)} min` : "Closed now")),
     h("span", { class: "place-name" }, h("b", {}, r.name), h("span", { class: "rating" }, `${r.rating} ★`)),
     h("span", { class: "fine-line" }, open ? `${r.cuisine}, ${r.dishes[0].name}` : r.cuisine));
@@ -272,3 +271,38 @@ function browseCuisine(name) {
   showTab("eat");
   [...$("cuisines").children].find((b) => b.textContent === name)?.click();
 }
+
+// "something spicy under 100" becomes a price limit, a spice level and the words left over.
+function searchQuery(typed) {
+  const query = new URLSearchParams();
+  let text = typed.toLowerCase();
+  const price = text.match(/(?:under|below|₹)\s*₹?\s*(\d+)|(\d+)\s*(?:ke andar|se kam)/);
+  if (price) query.set("max_price", price[1] ?? price[2]);
+  if (/spicy|teekha|tikha/.test(text)) query.set("min_spice", "3");
+  text = text.replace(price?.[0] ?? "", " ")
+    .replace(/\b(something|some|spicy|teekha|tikha|food|good|kuch|kch|achha|accha|khana|me|in)\b/g, " ")
+    .replace(/\s+/g, " ").trim();
+  if (text) query.set("text", text);
+  return query;
+}
+
+// Suggestions under the search box while typing.
+let typing = null;
+$("find").addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = setTimeout(async () => {
+    const box = $("suggest");
+    const typed = $("find").value.trim();
+    if (typed.length < 2) { box.hidden = true; return; }
+    const data = await getJson(`/api/restaurants?${searchQuery(typed)}`).catch(() => null);
+    if (!data || typed !== $("find").value.trim()) return;
+    const rows = data.restaurants.flatMap((r) => r.dishes.filter((d) => !d.blocked_reasons.length).map((d) => ({ d, r })))
+      .filter((x, i, all) => all.findIndex((y) => y.d.name === x.d.name && y.r.name === x.r.name) === i)
+      .slice(0, 8).map(({ d, r }) => h("button", { type: "button", onclick: () => { box.hidden = true; openMenu(r.restaurant_id); } },
+        h("img", { src: picture(d.name), alt: "" }), h("span", {}, d.name, h("small", {}, `${r.name}, ₹${d.price}`))));
+    box.replaceChildren(...(rows.length ? rows : [h("p", {}, "Nothing safe matches that yet.")]));
+    box.hidden = false;
+  }, 300);
+});
+$("find-form").addEventListener("submit", () => { clearTimeout(typing); $("suggest").hidden = true; });
+document.addEventListener("click", (e) => { if (!e.target.closest(".wrap")) $("suggest").hidden = true; });

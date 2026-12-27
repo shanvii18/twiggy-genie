@@ -21,11 +21,12 @@ The screenshots were taken on the live site. Food photos are from Wikimedia Comm
 
 ## Try it in 30 seconds
 
-1. Open https://twiggy-genie-rtmg.onrender.com and press **ORDER NOW**. Pick your allergies and diet (try **Peanut**).
-2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt, say yes, watch the tracker.
-3. Open **Restaurants**, add dishes from two places, press **Review order**: one yes, two orders.
+1. Open https://twiggy-genie-rtmg.onrender.com, press **ORDER NOW**, pick your allergies (try **Peanut**).
+2. Open **Ask Genie** and press **Something spicy**. Choose a card, press **Review order**, read the safety
+   receipt, press **Yes**, watch the tracker.
+3. Type **I am feeling low today** or **surprise me**. Genie picks, you decide; it never orders without your yes.
 4. Press **New chat**, then **Try to trick Genie**.
-5. Open **Attack Lab** and run the six attacks. Type "I want chicken" as a vegetarian to see a blocked dish.
+5. Open **Attack Lab** and run the six attacks.
 
 No preset passwords: use **ORDER NOW**, or sign up with any email.
 
