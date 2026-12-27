@@ -12,12 +12,15 @@
 <body>
   <header class="top">
     <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28"><span>Twiggy Genie</span></a>
-    <nav><a href="/">Order</a><a href="/connect">Connect<span class="wide"> your</span> AI</a><a href="/attacks" aria-current="page">Attack<span class="wide"> Lab</span></a><a href="/evals">Evals</a></nav>
+    <nav><a href="/">Order</a><a href="/connect">AI apps</a><a href="/attacks" aria-current="page">Safety test</a><a href="/evals">Scores</a></nav>
   </header>
   <main>
     <div class="report">
-      <h1>Attack Lab</h1>
-      <p>Try to break the rules. Each button makes a new user and calls the real MCP server directly, with no AI in between to be polite. You see every call and what came back.</p>
+      <h1>Safety test: can you make it order the wrong food?</h1>
+      <p class="lead">AI can make mistakes or be tricked. So the rules are not left to the AI: the server checks every order.</p>
+      <p>Press a button to try a trick. Green means the trick was <b>blocked</b>. These run on practice accounts, so nothing real is ordered.</p>
+      <p><button class="primary big" id="all" type="button">Run all 6 tests</button></p>
+      <p class="fine" id="score" aria-live="polite"></p>
       <p class="error" id="error" role="alert"></p>
       <div class="attacks" id="attacks"></div>
     </div>

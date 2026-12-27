@@ -95,20 +95,39 @@ const ART = [["thali", /thali/], ["biryani", /biryani/], ["dosa", /dosa/], ["idl
   ["chaat", /chaat|bhel|puri/], ["salad", /salad|bowl/], ["fish", /fish/]];
 const PHOTOS = ["thali", "biryani", "dosa", "idli", "noodles", "sweet", "pav", "bread", "chaat", "salad", "fish", "curry"];
 const kindOf = (name) => ART.find(([, words]) => words.test(name.toLowerCase()))?.[0] ?? "curry";
-function art(name, size = 56) {
-  return h("img", { class: "art", src: picture(name), alt: "", width: size, height: size, loading: "lazy" });
+function art(name, size = 56, id) {
+  return h("img", { class: "art", src: picture(name, id), alt: "", width: size, height: size, loading: "lazy" });
 }
-// Each dish has its own photo. Where we have no true one, a near photo or a drawing is used.
-const DISHES = new Set(["aloo-paratha", "bhel-puri", "butter-chicken", "chettinad-chicken", "chicken-kathi-roll", "chocolate-brownie", "chole-bhature", "dabeli", "egg-biryani", "egg-fried-rice", "fish-fry", "fruit-custard", "grilled-chicken-bowl", "gulab-jamun", "hyderabadi-chicken-biryani", "idli-sambar", "jeera-rice", "kadai-paneer", "kung-pao-chicken", "lemon-rice", "masala-dosa", "medu-vada", "millet-khichdi", "mysore-masala-dosa", "paneer-butter-masala", "paneer-tikka-salad", "pani-puri", "pav-bhaji", "peanut-chikki", "rasmalai", "rava-upma", "rogan-josh", "schezwan-fried-rice", "sprouts-chaat", "vada-pav", "veg-hakka-noodles", "veg-manchurian", "veg-thali"]);
-const NEAR = { "veg-dum-biryani": "biryani", "paneer-biryani": "biryani", "quinoa-salad": "salad", "dal-makhani": "curry" };
-function picture(name) {
+// Several photos per dish, so the cards in one list do not all look the same. The number is how many we have.
+const DISHES = {"aloo-paratha": 6, "bhel-puri": 6, "butter-chicken": 6, "chettinad-chicken": 5, "chicken-kathi-roll": 5, "chilli-paneer": 6, "chocolate-brownie": 3, "chole-bhature": 6, "crab-masala": 6, "dabeli": 4, "dal-makhani": 4, "egg-biryani": 6, "egg-fried-rice": 4, "fish-fry": 5, "fruit-custard": 2, "grilled-chicken-bowl": 3, "gulab-jamun": 6, "hyderabadi-chicken-biryani": 5, "idli-sambar": 5, "jeera-rice": 6, "kadai-paneer": 5, "kung-pao-chicken": 5, "lemon-rice": 4, "masala-dosa": 7, "medu-vada": 5, "millet-khichdi": 4, "mutton-biryani": 5, "mysore-masala-dosa": 5, "paneer-biryani": 2, "paneer-butter-masala": 3, "paneer-tikka-salad": 6, "pani-puri": 4, "pav-bhaji": 6, "peanut-chikki": 4, "prawn-curry": 5, "quinoa-salad": 5, "rasmalai": 5, "rava-upma": 4, "rogan-josh": 5, "schezwan-fried-rice": 4, "sprouts-chaat": 2, "vada-pav": 6, "veg-dum-biryani": 1, "veg-hakka-noodles": 4, "veg-manchurian": 5, "veg-thali": 5};
+const given = new Map(); // dish or restaurant id -> its photo, so it keeps the same one everywhere
+const used = new Map(); // dish name -> how many ids have asked so far
+function picture(name, id) {
   const slug = name.replace(/\s*\(.*?\)/g, "").trim().toLowerCase().replaceAll(" ", "-");
-  if (DISHES.has(slug)) return `/static/dishes/${slug}.jpg`;
-  if (NEAR[slug]) return `/static/photos/${NEAR[slug]}.jpg`;
+  if (DISHES[slug]) {
+    if (id && !given.has(id)) {
+      const turn = used.get(slug) ?? 0;
+      used.set(slug, turn + 1);
+      given.set(id, (turn % DISHES[slug]) + 1);
+    }
+    return `/static/dishes/${slug}-${given.get(id) ?? 1}.jpg`;
+  }
   // A whole cuisine name (a closed restaurant's cover) still gets a photo of its kind.
-  return SPECIAL.has(slug) ? `/static/art/${kindOf(name)}.svg` : `/static/photos/${PHOTOS.includes(kindOf(name)) ? kindOf(name) : "thali"}.jpg`;
+  return `/static/photos/${PHOTOS.includes(kindOf(name)) ? kindOf(name) : "thali"}.jpg`;
 }
-const SPECIAL = new Set(["chilli-paneer", "mutton-biryani", "crab-masala", "prawn-curry"]);
+
+// A photo not already in this list, or null when the dish has no unused one left.
+function fresh(d, shown) {
+  let src = picture(d.name, d.dish_id);
+  const slug = src.match(/dishes\/(.+)-\d+\.jpg$/)?.[1];
+  for (let turn = 1; shown.has(src) && slug && turn <= DISHES[slug]; turn++) {
+    src = `/static/dishes/${slug}-${turn}.jpg`;
+    if (!shown.has(src)) given.set(d.dish_id, turn);
+  }
+  if (shown.has(src)) return null;
+  shown.add(src);
+  return src;
+}
 
 // ---------- cart ----------
 
@@ -138,7 +157,7 @@ function showCart(data) {
     }
     const change = (n) => () => setQuantity(item.dish_id, n);
     box.append(h("div", { class: "cart-line" },
-      h("span", { class: "named" }, art(item.name, 36), item.name), h("b", {}, `₹${item.line_total}`),
+      h("span", { class: "named" }, art(item.name, 36, item.dish_id), item.name), h("b", {}, `₹${item.line_total}`),
       h("div", { class: "qty" },
         h("button", { type: "button", "aria-label": `One less ${item.name}`, onclick: change(item.quantity - 1) }, "−"),
         h("span", { "aria-label": "Quantity" }, String(item.quantity)),
@@ -220,8 +239,10 @@ async function follow(orderId) {
 
 function options(dishes) {
   if (!dishes.length) return;
-  add(h("div", { class: "options" }, ...dishes.map((d, i) => h("article", { class: "pick" },
-    h("div", { class: "pick-photo" }, h("img", { src: picture(d.name), alt: "" }), h("span", { class: "rating" }, `${d.rating} ★`)),
+  const shown = new Set(); // each photo once; the numbers stay as Genie knows them
+  const cards = dishes.map((d, i) => ({ d, i, src: fresh(d, shown) })).filter((c) => c.src);
+  add(h("div", { class: "options" }, ...cards.map(({ d, i, src }) => h("article", { class: "pick" },
+    h("div", { class: "pick-photo" }, h("img", { src, alt: "" }), h("span", { class: "rating" }, `${d.rating} ★`)),
     h("div", { class: "pick-body" },
       h("b", {}, `${i + 1}. ${d.name}`),
       h("span", {}, d.cuisine ? `${d.restaurant}, ${d.cuisine}` : d.restaurant),
@@ -238,7 +259,7 @@ function options(dishes) {
 function blockedCard(dishes, instead) {
   const card = h("div", { class: "blocked-card" },
     ...dishes.map((d) => h("p", {}, d.name ? h("b", {}, `${d.name}, ${d.restaurant_name}: `) : null, d.why)),
-    instead ? h("div", { class: "instead" }, art(instead.name, 44),
+    instead ? h("div", { class: "instead" }, art(instead.name, 44, instead.dish_id),
       h("span", {}, "Closest safe option: ", h("b", {}, instead.name), ` at ${instead.restaurant_name}, ₹${instead.price}`),
       h("button", { type: "button", class: "secondary", "aria-label": `Add ${instead.name}`, onclick: async (e) => {
         const button = e.currentTarget;

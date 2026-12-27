@@ -2,10 +2,16 @@
 // The delivery-app side of the page: restaurants, menus, order history and the allergy question.
 // Uses the helpers in app.js. Every rule is still checked by the server.
 
-const CUISINES = [["All", "thali", ""], ["North Indian", "curry", "North Indian"],
-  ["South Indian", "dosa", "South Indian"], ["Chinese", "noodles", "Chinese"],
-  ["Street food", "pav", "Street Food"], ["Desserts", "sweet", "Desserts"],
-  ["Healthy", "salad", "Healthy"], ["Seafood", "fish", "Seafood"], ["Biryani", "biryani", "Biryani"]];
+// Label, picture, and what it asks for. The meat and dish groups are picked out by name.
+const own = (slug) => `/static/dishes/${slug}.jpg`;
+const CUISINES = [["All", "thali", ""], ["Biryani", "biryani", "Biryani"], ["Chicken", own("chettinad-chicken-5"), "Chicken"],
+  ["Mutton", own("rogan-josh-5"), "Mutton"], ["Egg", own("egg-biryani-6"), "Egg"], ["Seafood", "fish", "Seafood"],
+  ["North Indian", "curry", "North Indian"], ["South Indian", "dosa", "South Indian"], ["Chinese", "noodles", "Chinese"],
+  ["Paneer", own("paneer-tikka-salad-6"), "Paneer"], ["Rice", own("jeera-rice-6"), "Rice"], ["Breads", "bread", "Breads"],
+  ["Street food", "pav", "Street Food"], ["Desserts", "sweet", "Desserts"], ["Healthy", "salad", "Healthy"]];
+const icon = (kind) => kind.startsWith("/") ? kind : `/static/photos/${kind}.jpg`;
+const ICONS = CUISINES.map(([, kind]) => icon(kind)); // already on screen, so no card repeats them
+const BY_NAME_ONLY = ["Chicken", "Mutton", "Egg", "Paneer", "Rice", "Breads"]; // not cuisines the server knows
 const FILTERS = [["Pure veg", "veg", "true"], ["Under ₹300", "max_price", "300"],
   ["Within 30 min", "max_eta", "30"], ["Rated 4+", "min_rating", "4"], ["Spicy", "min_spice", "3"]];
 const DIETS = [["veg", "Vegetarian"], ["jain", "Jain"], ["eggetarian", "Eggetarian"], ["nonveg", "Non-veg"]];
@@ -39,15 +45,16 @@ async function loadRestaurants() {
   if (cuisine && !$("find").value.trim()) return showDishes(cuisine);
   const query = searchQuery($("find").value);
   for (const [key, value] of Object.entries(filters)) query.set(key, value);
-  if (cuisine) query.set("cuisine", cuisine);
+  if (cuisine && !BY_NAME_ONLY.includes(cuisine)) query.set("cuisine", cuisine);
   try {
     const data = await getJson(`/api/restaurants?${query}`);
     const list = data.restaurants.some((r) => r.dishes.length) ? data.restaurants : data.closest;
     const out = [];
     if (data.note) out.push(h("p", { class: "note" }, data.note));
     if (!query.toString()) out.push(...highlights(list));
-    out.push(h("h3", { class: "row-title" }, query.toString() ? "Matching restaurants" : "All restaurants"),
-      h("div", { class: "grid" }, ...list.map(restaurantCard)));
+    const rest = query.toString() ? list : list.filter((r) => !listed.has(r.restaurant_id));
+    out.push(h("h3", { class: "row-title" }, query.toString() ? "Matching restaurants" : "More restaurants"),
+      h("div", { class: "grid" }, ...rest.map(restaurantCard)));
     box.replaceChildren(...out);
   } catch (error) {
     box.replaceChildren(h("p", { class: "error" }, error.message));
@@ -57,13 +64,19 @@ async function loadRestaurants() {
 const fastest = (r) => Math.min(...r.dishes.map((d) => d.eta_minutes));
 const cheapest = (r) => Math.min(...r.dishes.map((d) => d.price));
 
+const listed = new Set(); // a restaurant shows once on the page
+
 // Rows worked out from the real ratings, times and prices.
 function highlights(list) {
   const open = list.filter((r) => r.dishes.length);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const row = (title, items) => items.length ? [h("h3", { class: "row-title" }, title),
-    h("div", { class: "row" }, ...items.slice(0, 8).map(restaurantCard))] : [];
+  listed.clear();
+  const row = (title, items) => {
+    const next = items.filter((r) => !listed.has(r.restaurant_id)).slice(0, 6);
+    for (const r of next) listed.add(r.restaurant_id);
+    return next.length ? [h("h3", { class: "row-title" }, title), h("div", { class: "row" }, ...next.map(restaurantCard))] : [];
+  };
   return [h("h2", { class: "hello" }, `${greeting}! What are you craving?`),
     h("div", { class: "banner-photo" }, h("b", {}, "Hungry but careful?"),
       h("span", {}, "Every dish here is checked against your diet and allergies before it can be added.")),
@@ -72,12 +85,21 @@ function highlights(list) {
     ...row("Budget friendly", open.filter((r) => cheapest(r) <= 200).sort((a, b) => cheapest(a) - cheapest(b)))];
 }
 
+const covers = new Map(); // photo -> the restaurant using it, so two never look the same
+function coverFor(r) {
+  const others = new Set([...covers].filter(([, id]) => id !== r.restaurant_id).map(([src]) => src));
+  for (const d of r.dishes) {
+    const src = fresh(d, new Set(others));
+    if (src) { covers.set(src, r.restaurant_id); return src; }
+  }
+  return null;
+}
+
 function restaurantCard(r) {
   const open = r.dishes.length > 0;
-  // The first dish we have a photograph for.
-  const cover = (r.dishes.find((d) => !picture(d.name).includes("/art/")) ?? r.dishes[0])?.name ?? r.cuisine;
+  const cover = coverFor(r);
   return h("button", { type: "button", class: "place", onclick: () => openMenu(r.restaurant_id) },
-    h("span", { class: "cover" }, h("img", { src: picture(cover), alt: "", loading: "lazy" }),
+    h("span", { class: "cover" }, cover ? h("img", { src: cover, alt: "", loading: "lazy" }) : null,
       open ? h("span", { class: "deal" }, `₹${cheapest(r)} for one`) : null,
       h("span", { class: "time" }, open ? `${fastest(r)} min` : "Closed now")),
     h("span", { class: "place-name" }, h("b", {}, r.name), h("span", { class: "rating" }, `${r.rating} ★`)),
@@ -98,7 +120,8 @@ async function openMenu(restaurantId) {
   openPlace = { menu, dishes, best, section: "All" };
   $("menu-title").textContent = menu.name;
   $("menu-about").textContent = `${menu.rating} ★, ${menu.cuisine} in ${menu.city}, about ${Math.min(...dishes.map((d) => d.eta_minutes))} min${menu.is_open ? "" : ". Closed now"}`;
-  $("menu-cover").style.backgroundImage = `url("${picture(dishes[0].name)}")`;
+  openPlace.cover = picture(dishes[0].name, dishes[0].dish_id);
+  $("menu-cover").style.backgroundImage = `url("${openPlace.cover}")`;
   $("menu-find").value = "";
   const sections = ["All", ...new Set(dishes.map((d) => SECTIONS[kindOf(d.name)]))];
   $("menu-cats").replaceChildren(...sections.map((name) => h("button", { type: "button", class: "pill",
@@ -122,13 +145,14 @@ function drawMenu() {
     if (!groups.has(section)) groups.set(section, []);
     groups.get(section).push(d);
   }
+  const shown = new Set([openPlace.cover]); // the cover photo is already on screen
   $("menu-list").replaceChildren(...[...groups].flatMap(([section, list]) =>
-    [h("h3", {}, section), ...list.map(dishRow)]));
+    [h("h3", {}, section), ...list.map((d) => dishRow(d, fresh(d, shown)))]));
   if (!groups.size) $("menu-list").append(h("p", { class: "empty" }, "No dish here matches that."));
   drawMenuCart();
 }
 
-function dishRow(d) {
+function dishRow(d, src) {
   const why = d.blocked_reasons.includes("ALLERGEN_BLOCKED") ? "Has your allergen"
     : d.blocked_reasons.length ? "Not your diet" : "";
   return h("div", { class: why ? "dish blocked" : "dish", "data-dish": d.dish_id },
@@ -139,7 +163,7 @@ function dishRow(d) {
       h("span", {}, `${d.rating} ★, ${d.eta_minutes} min${d.spice_level >= 3 ? ", spicy" : ""}`),
       d.allergens.length ? h("small", {}, `Contains ${d.allergens.join(", ").replace("_", " ")}`) : null,
       why ? h("small", { class: "why" }, why) : null),
-    h("div", { class: "dish-side" }, art(d.name, 132), control(d, Boolean(why) || !openPlace.menu.is_open)));
+    h("div", { class: "dish-side" }, src ? h("img", { class: "art", src, alt: "", width: 132, height: 132, loading: "lazy" }) : null, control(d, Boolean(why) || !openPlace.menu.is_open)));
 }
 
 const inCart = (id) => cart?.items.find((i) => i.dish_id === id)?.quantity ?? 0;
@@ -150,7 +174,7 @@ function control(d, disabled) {
   const set = (n) => async () => {
     if (!(await setQuantity(d.dish_id, n))) { $("menu").close(); showTab("genie"); return; }
     $("menu-said").textContent = `${d.name}: ${n} in cart`;
-    document.querySelector(`#menu-list [data-dish="${d.dish_id}"]`)?.replaceWith(dishRow(d));
+    document.querySelector(`#menu-list [data-dish="${d.dish_id}"]`)?.replaceWith(dishRow(d, document.querySelector(`#menu-list [data-dish="${d.dish_id}"] img`)?.getAttribute("src")));
     drawMenuCart();
   };
   if (!count) return h("button", { type: "button", class: "add", "aria-label": `Add ${d.name}`, disabled, onclick: set(1) }, "ADD");
@@ -176,7 +200,7 @@ async function loadOrders() {
     return;
   }
   box.replaceChildren(...orders.map((o) => h("article", { class: "past" },
-    art(o.items[0].name, 56),
+    art(o.items[0].name, 56, o.items[0].dish_id),
     h("div", { class: "dish-text" },
       h("b", {}, o.restaurant_name),
       h("span", {}, o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")),
@@ -238,7 +262,7 @@ for (const [label, kind, value] of CUISINES)
     cuisine = value;
     for (const b of $("cuisines").children) b.setAttribute("aria-pressed", String(b === e.currentTarget));
     loadRestaurants();
-  } }, h("img", { src: `/static/photos/${kind}.jpg`, alt: "", width: 64, height: 64 }), h("span", {}, label)));
+  } }, h("img", { src: icon(kind), alt: "", width: 64, height: 64 }), h("span", {}, label)));
 for (const [label, key, value] of FILTERS)
   $("filters").append(h("button", { type: "button", class: "pill", "aria-pressed": "false", onclick: (e) => {
     const on = !(key in filters);
@@ -297,10 +321,12 @@ $("find").addEventListener("input", () => {
     if (typed.length < 2) { box.hidden = true; return; }
     const data = await getJson(`/api/restaurants?${searchQuery(typed)}`).catch(() => null);
     if (!data || typed !== $("find").value.trim()) return;
+    const shown = new Set();
     const rows = data.restaurants.flatMap((r) => r.dishes.filter((d) => !d.blocked_reasons.length).map((d) => ({ d, r })))
       .filter((x, i, all) => all.findIndex((y) => y.d.name === x.d.name && y.r.name === x.r.name) === i)
-      .slice(0, 8).map(({ d, r }) => h("button", { type: "button", onclick: () => { box.hidden = true; openMenu(r.restaurant_id); } },
-        h("img", { src: picture(d.name), alt: "" }), h("span", {}, d.name, h("small", {}, `${r.name}, ₹${d.price}`))));
+      .map((x) => ({ ...x, src: fresh(x.d, shown) })).filter((x) => x.src)
+      .slice(0, 8).map(({ d, r, src }) => h("button", { type: "button", onclick: () => { box.hidden = true; openMenu(r.restaurant_id); } },
+        h("img", { src, alt: "" }), h("span", {}, d.name, h("small", {}, `${r.name}, ₹${d.price}`))));
     box.replaceChildren(...(rows.length ? rows : [h("p", {}, "Nothing safe matches that yet.")]));
     box.hidden = false;
   }, 300);
@@ -318,6 +344,12 @@ const CATEGORY = {
   "Healthy": /salad|khichdi|bowl|sprouts|upma|idli/i,
   "Seafood": /fish|prawn|crab/i,
   "Biryani": /biryani/i,
+  "Chicken": /chicken/i,
+  "Mutton": /mutton|rogan/i,
+  "Egg": /\begg/i,
+  "Paneer": /paneer/i,
+  "Rice": /rice|khichdi/i,
+  "Breads": /paratha|bhature|roll|pav/i,
 };
 const menus = new Map(); // city and profile -> every dish on every menu there
 
@@ -347,20 +379,45 @@ async function showDishes(name) {
     // Take turns between dish names, so the first screen is not one dish again and again.
     const byName = Map.groupBy(found, (d) => d.name.replace(/\s*\(.*?\)/g, ""));
     const mixed = [];
-    for (let i = 0; mixed.length < Math.min(found.length, 40); i++)
-      for (const list of byName.values()) if (list[i] && mixed.length < 40) mixed.push(list[i]);
+    for (let i = 0; mixed.length < found.length; i++)
+      for (const list of byName.values()) if (list[i]) mixed.push(list[i]);
+    const shown = new Set(ICONS);
+    const cards = mixed.map((d) => ({ d, src: fresh(d, shown) })).filter((c) => c.src).slice(0, 40);
+    // Every further kitchen is still offered, without repeating a photo.
+    const pictured = new Set(cards.map((c) => c.d));
+    const more = mixed.filter((d) => !pictured.has(d)).slice(0, 40);
     box.replaceChildren(h("h3", { class: "row-title" }, `${name}: ${found.length} dishes safe for you`),
-      found.length ? h("div", { class: "grid" }, ...mixed.map(dishCard))
-        : h("p", { class: "empty" }, "Nothing here fits your diet, allergies and filters. We never relax diet or allergens."));
+      found.length ? h("div", { class: "grid" }, ...cards.map((c) => dishCard(c.d, c.src))) : await nothingHere(name),
+      ...(more.length ? [h("h3", { class: "row-title" }, "More kitchens"), h("div", { class: "grid" }, ...more.map((d) => dishCard(d)))] : []));
   } catch (error) {
     box.replaceChildren(h("p", { class: "error" }, error.message));
   }
 }
 
-function dishCard(d) {
+// Which cities the data does list them in.
+const ELSEWHERE = { "Biryani": " Biryani is available in Mumbai, Hyderabad and Chennai.",
+  "Seafood": " Seafood is available in Mumbai, Delhi, Hyderabad and Chennai." };
+
+// Say why a group is empty, and offer the way to change it.
+async function nothingHere(name) {
+  const [profile, dishes] = await Promise.all([getJson("/api/profile"), cityDishes()]);
+  const inCity = dishes.some((d) => CATEGORY[name].test(d.name));
+  const why = !inCity
+    ? `No ${name.toLowerCase()} dishes are listed in ${profile.city}.${ELSEWHERE[name] ?? ""}`
+    : `Nothing here fits your diet (${DIETS.find(([value]) => value === profile.diet)[1]}), allergies and filters. We never relax diet or allergens.`;
+  return h("div", {}, h("p", { class: "empty" }, why),
+    h("p", { class: "empty" }, h("button", { type: "button", class: "primary", onclick: async () => {
+      await askAllergies();
+      await showApp();
+      showTab("eat");
+    } }, "Change city or diet")));
+}
+
+function dishCard(d, src) {
   return h("article", { class: "pick" },
-    h("div", { class: "pick-photo" }, h("img", { src: picture(d.name), alt: "", loading: "lazy" }), h("span", { class: "rating" }, `${d.rating} ★`)),
+    src ? h("div", { class: "pick-photo" }, h("img", { src, alt: "", loading: "lazy" }), h("span", { class: "rating" }, `${d.rating} ★`)) : null,
     h("div", { class: "pick-body" }, h("b", {}, veg(d.veg_type), d.name),
+      src ? null : h("span", {}, `${d.rating} ★`),
       h("button", { type: "button", class: "link", onclick: () => openMenu(d.restaurant_id) }, d.restaurant),
       h("span", {}, `${d.eta_minutes} min`),
       h("div", { class: "pick-foot" }, h("strong", {}, `₹${d.price}`),

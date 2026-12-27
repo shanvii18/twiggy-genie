@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 
 const json = (value) => JSON.stringify(value, null, 2);
 const blocks = (token) => [
-  ["Your token", "Shown only once. It works for 7 days. Treat it like a password.", token],
+  ["Your key (token)", "This is your practice account's password. Shown once, works for 7 days.", token],
   ["Claude Desktop", "Settings, Developer, Edit config. Paste into claude_desktop_config.json, then restart Claude. Needs Node.js.",
     json({ mcpServers: { "twiggy-genie": {
       command: "npx",
@@ -15,7 +15,7 @@ const blocks = (token) => [
     } } })],
   ["Cursor", "Save as .cursor/mcp.json in your project, or add it in Settings under MCP.",
     json({ mcpServers: { "twiggy-genie": { url: MCP_URL, headers: { Authorization: `Bearer ${token}` } } } })],
-  ["MCP Inspector", "Run in a terminal. It lists the 8 tools.",
+  ["For developers: MCP Inspector", "Run in a terminal. It lists the 8 actions an AI can take.",
     `npx -y @modelcontextprotocol/inspector --cli ${MCP_URL} --transport http --header "Authorization: Bearer ${token}" --method tools/list`],
 ];
 

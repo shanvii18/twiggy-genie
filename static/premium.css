@@ -357,3 +357,10 @@ h1, h2, h3 { text-wrap: balance; }
 @media (max-width: 640px) {
   .receipt .actions button { flex: 1 1 auto; min-width: 0; padding: .55rem .35rem; font-size: .85rem; white-space: nowrap; }
 }
+
+/* The two explainer pages: one plain sentence first, then what to do. */
+.report .lead { font-size: 1.15rem; line-height: 1.6; max-width: 40rem; }
+.steps { padding-left: 1.2rem; line-height: 1.6; max-width: 40rem; }
+.steps li { margin-bottom: .4rem; }
+.why-blocked { font-size: .92rem; margin: .35rem 0; }
+.attack details summary { cursor: pointer; color: var(--muted); font-size: .9rem; }

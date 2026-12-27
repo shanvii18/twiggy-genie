@@ -26,7 +26,7 @@ The screenshots were taken on the live site. Food photos are from Wikimedia Comm
    receipt, press **Yes**, watch the tracker.
 3. Type **I am feeling low today** or **surprise me**. Genie picks, you decide; it never orders without your yes.
 4. Press **New chat**, then **Try to trick Genie**.
-5. Open **Attack Lab** and run the six attacks.
+5. Open **Safety test** (the Attack Lab) and press **Run all 6 tests**.
 
 No preset passwords: use **ORDER NOW**, or sign up with any email.
 
@@ -62,7 +62,7 @@ npx @modelcontextprotocol/inspector --cli https://twiggy-genie-rtmg.onrender.com
   "env": {"AUTH_HEADER": "Bearer TOKEN"}}}}
 ```
 
-The **Connect your AI** page (`/connect`) makes a test token and fills these in with the real address.
+The **AI apps** page (`/connect`) makes a test token and fills these in with the real address.
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`,
 `place_order`, `track_order`, `cancel_order`.
@@ -116,7 +116,8 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Moods and "surprise me", by code over MCP | Done. A fixed word list, not the model |
 | Web visitors are shown choices; nothing is added until they ask | Done (test tokens act and preview) |
 | Category pages showing the city's safe dishes, search suggestions | Done |
-| Dish photos | Representative photos by dish name; a drawing where no true photo was found |
+| Dish photos | Representative photos, several per dish name; none repeats on one screen. Extra cards have no photo |
+| Meat, egg, biryani and seafood groups | Done. Bengaluru, Delhi and Pune have no biryani in the data, and the page says so |
 | Payment | Not built. No money is taken anywhere |
 | Group orders | Not built, on purpose |
 

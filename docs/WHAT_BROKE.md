@@ -101,3 +101,14 @@
 - **Cause:** photos were chosen by dish family (sweet, idli) instead of by dish.
 - **Fix:** one photo per dish name. Downloads that showed the wrong thing were left out after looking at them.
 
+
+## 27 Dec: every restaurant's Butter Chicken had the same photo, and some veg photos showed meat
+
+**Symptom.** A list of butter chicken from five kitchens showed one picture five times. Checking the files then
+showed that the Veg Manchurian photo was chicken manchurian, the noodles photo had shrimp and meat, and, after
+an afternoon photo swap, Veg Dum Biryani showed a chicken biryani.
+
+**Cause.** One photo was saved per dish name, and photos were judged by the search word, not looked at one by one.
+
+**Fix.** Several photos per dish, each looked at, file names of vegetarian dishes checked for meat words, and
+one rule in the page: a photo appears once per list. A browser script counts repeated photos on each screen.

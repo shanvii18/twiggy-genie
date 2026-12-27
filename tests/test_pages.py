@@ -1,4 +1,5 @@
 """The extra web pages are served, and they point people at the right things."""
+import json
 import re
 
 import pytest
@@ -60,12 +61,13 @@ def test_every_photo_the_page_uses_exists_and_is_credited():
 
 def test_every_dish_photo_exists_and_is_credited():
     script = (STATIC / "app.js").read_text("utf-8")
-    slugs = re.findall(r'"([a-z-]+)"', re.search(r"const DISHES = new Set\((.*?)\)", script).group(1))
+    counts = json.loads(re.search(r"const DISHES = (\{.*?\});", script).group(1))
     credits = (STATIC / "credits.html").read_text("utf-8")
-    assert len(slugs) > 30
-    for slug in slugs:
-        assert (STATIC / "dishes" / f"{slug}.jpg").is_file(), slug
-        assert f"dishes/{slug}.jpg" in credits, slug
+    assert len(counts) > 30
+    for slug, count in counts.items():
+        for n in range(1, count + 1):
+            assert (STATIC / "dishes" / f"{slug}-{n}.jpg").is_file(), slug
+            assert f"dishes/{slug}-{n}.jpg" in credits, slug
 
 
 def test_pictures_are_cached_and_pages_are_not(client):

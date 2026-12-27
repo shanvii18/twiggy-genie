@@ -112,3 +112,10 @@
 - **Asked for by me and not done:** 20 more restaurants per city. They would be invented data and could
   break tests that rely on the given dataset.
 
+
+## 27 Dec, evening: photos, non-veg groups, plainer pages
+
+- **AI wrote:** several credited photos per dish with no repeats on a screen, meat, egg and biryani groups, and
+  new wording for the AI apps and Safety test pages.
+- **Owner asked for:** no repeated dish photos, more non-veg choices, and pages a normal visitor understands.
+- **Checked:** by AI, with the tests and a browser script on a local server. Owner's checks: not recorded.
