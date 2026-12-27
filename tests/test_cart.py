@@ -1,4 +1,4 @@
-from .helpers import add, dish
+from .helpers import add, dish, order, place, preview
 
 
 def code(response):
@@ -51,3 +51,30 @@ def test_carts_are_separate(client, new_user):
     one, two = new_user(), new_user()
     add(client, one, "D0001")
     assert client.get("/api/cart", headers=two).json()["items"] == []
+
+
+def test_a_web_user_can_order_from_two_restaurants_at_once(client):
+    token = client.post("/api/demo").json()["token"]
+    user = {"Authorization": f"Bearer {token}"}
+    first = dish(where=lambda d: d["veg_type"] == "veg" and "peanut" not in d["allergens"])
+    second = dish(where=lambda d: d["veg_type"] == "veg" and "peanut" not in d["allergens"]
+                  and d["restaurant_id"] != first["restaurant_id"])
+    assert add(client, user, first["id"]).status_code == 200
+    cart = add(client, user, second["id"]).json()
+    assert len(cart["groups"]) == 2 and cart["restaurant_id"] is None
+    assert cart["total"] == first["price"] + second["price"]
+
+    shown = preview(client, user).json()
+    assert sum(c["key"] == "open" for c in shown["receipt"]) == 2
+    placed = place(client, user, shown["confirmation_id"], extra=True).json()
+    assert len(placed["more_orders"]) == 1
+    assert placed["total"] + placed["more_orders"][0]["total"] == cart["total"]
+    assert len(client.get("/api/orders", headers=user).json()) == 2
+    assert client.get("/api/cart", headers=user).json()["items"] == []
+
+
+def test_order_history_shows_only_your_own_orders(client, new_user):
+    mine, other = new_user(), new_user()
+    order(client, mine)
+    assert len(client.get("/api/orders", headers=mine).json()) == 1
+    assert client.get("/api/orders", headers=other).json() == []

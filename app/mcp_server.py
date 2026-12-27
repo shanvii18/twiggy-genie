@@ -99,7 +99,8 @@ def build_server() -> MCPServer:
         quantity: Annotated[int, Field(ge=0, le=20)] = 1,
     ) -> CartOut:
         """Set how many of a dish are in the cart. The number replaces the old one, so
-        "make it two" is quantity=2, and 0 removes it. One restaurant per cart: to switch,
+        "make it two" is quantity=2, and 0 removes it. One restaurant per cart (web accounts
+        may mix): on DIFFERENT_RESTAURANT, ask the user; to switch,
         remove the old dishes first. Next: preview_order."""
         return _call(services.add_to_cart, dish_id, quantity)
 

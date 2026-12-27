@@ -18,7 +18,7 @@ from .errors import ServiceError
 from .models import CartItem, Confirmation, Dish, Order, OrderItem, Restaurant, User, utc_now
 from .schemas import (
     CartLine, CartOut, DishOut, MenuOut, OrderLine, OrderOut, PreviewOut, ReceiptCheck, RestaurantMatch,
-    SafeDish, BlockedDish, SearchOut, clean_allergens,
+    SafeDish, BlockedDish, SearchOut, CartGroup, ExtraOrder, clean_allergens,
 )
 
 logger = logging.getLogger("twiggy")
@@ -331,24 +331,42 @@ def _cart_rows(db: Session, user: User) -> list[tuple[CartItem, Dish]]:
     return [(item, dish) for item, dish in db.execute(query)]
 
 
+def may_mix(user: User) -> bool:
+    """Web accounts may order from several restaurants at once. Test tokens (the contest
+    contract) and Attack Lab users keep one restaurant per cart."""
+    return user.password_hash is not None or user.email.endswith("@demo.invalid")
+
+
 def view_cart(db: Session, user: User) -> CartOut:
     rows = _cart_rows(db, user)
     if not rows:
         return CartOut(
             restaurant_id=None, restaurant_name=None, items=[], total=0, eta_minutes=None
         )
-    restaurant = db.get(Restaurant, rows[0][1].restaurant_id)
+    found = {dish.restaurant_id for _, dish in rows}
+    restaurants = {i: db.get(Restaurant, i) for i in sorted(found)}
     lines = [
         CartLine(
             dish_id=dish.id, name=dish.name, price=dish.price, quantity=item.quantity,
             line_total=dish.price * item.quantity, blocked_reasons=blocked_reasons(user, dish),
+            restaurant_id=dish.restaurant_id, restaurant_name=restaurants[dish.restaurant_id].name,
         )
         for item, dish in rows
     ]
+    groups = [
+        CartGroup(
+            restaurant_id=r.id, restaurant_name=r.name,
+            subtotal=sum(line.line_total for line in lines if line.restaurant_id == r.id),
+            eta_minutes=max(d.prep_minutes for _, d in rows if d.restaurant_id == r.id)
+            + travel_minutes(user, r),
+        )
+        for r in restaurants.values()
+    ]
     return CartOut(
-        restaurant_id=restaurant.id, restaurant_name=restaurant.name, items=lines,
-        total=sum(line.line_total for line in lines),
-        eta_minutes=max(dish.prep_minutes for _, dish in rows) + travel_minutes(user, restaurant),
+        restaurant_id=groups[0].restaurant_id if len(groups) == 1 else None,
+        restaurant_name=" + ".join(g.restaurant_name for g in groups),
+        items=lines, total=sum(line.line_total for line in lines),
+        eta_minutes=max(g.eta_minutes for g in groups), groups=groups,
     )
 
 
@@ -377,7 +395,7 @@ def add_to_cart(db: Session, user: User, dish_id: str, quantity: int = 1) -> Car
     other = next(
         (d for _, d in _cart_rows(db, user) if d.restaurant_id != dish.restaurant_id), None
     )
-    if other:
+    if other and not may_mix(user):
         raise ServiceError(
             "DIFFERENT_RESTAURANT",
             "Your cart has dishes from another restaurant. Remove them first.",
@@ -404,11 +422,10 @@ def _checked_cart(db: Session, user: User) -> tuple[CartOut, list[tuple[CartItem
     rows = _cart_rows(db, user)
     if not rows:
         raise ServiceError("CART_EMPTY", "Your cart is empty.")
-    if len({dish.restaurant_id for _, dish in rows}) > 1:
+    if len({dish.restaurant_id for _, dish in rows}) > 1 and not may_mix(user):
         raise ServiceError("DIFFERENT_RESTAURANT", "Order from one restaurant at a time.")
-    restaurant = db.get(Restaurant, rows[0][1].restaurant_id)
     for _, dish in rows:
-        require_orderable(user, dish, restaurant)
+        require_orderable(user, dish, db.get(Restaurant, dish.restaurant_id))
     return view_cart(db, user), rows
 
 
@@ -446,7 +463,8 @@ def _receipt(user: User, cart: CartOut, rows: list) -> list[ReceiptCheck]:
             key=f"no_{allergen}", label=f"No {allergen.replace('_', ' ')}",
             ok=all(allergen not in d.allergens for d in dishes),
         ))
-    checks.append(ReceiptCheck(key="open", label=f"{cart.restaurant_name} is open", ok=True))
+    for group in cart.groups:
+        checks.append(ReceiptCheck(key="open", label=f"{group.restaurant_name} is open", ok=True))
     budget = f"₹{cart.total} of ₹{user.budget} budget" if user.budget else f"₹{cart.total}, no budget set"
     checks.append(ReceiptCheck(key="total", label=budget, ok=not user.budget or cart.total <= user.budget))
     checks.append(ReceiptCheck(key="eta", label=f"About {cart.eta_minutes} min", ok=True))
@@ -505,19 +523,31 @@ def place_order(
     if emptied.rowcount != len(ordered):
         db.rollback()
         raise ServiceError("CART_CHANGED", "This cart was just ordered or changed.")
-    order = Order(
-        user_id=user.id, restaurant_id=cart.restaurant_id, total=cart.total,
-        address=user.address, eta_minutes=cart.eta_minutes, created_at=utc_now(),
-    )
-    db.add(order)
-    db.flush()  # gives the order its id
-    for line in cart.items:
-        db.add(OrderItem(
-            order_id=order.id, dish_id=line.dish_id, name=line.name,
-            price=line.price, quantity=line.quantity,
-        ))
-    db.commit()  # one transaction: the claim, the order and the empty cart
-    return _order_out(db, order)
+    orders = []
+    for group in cart.groups:  # one order per restaurant
+        order = Order(
+            user_id=user.id, restaurant_id=group.restaurant_id, total=group.subtotal,
+            address=user.address, eta_minutes=group.eta_minutes, created_at=utc_now(),
+        )
+        db.add(order)
+        db.flush()  # gives the order its id
+        for line in cart.items:
+            if line.restaurant_id == group.restaurant_id:
+                db.add(OrderItem(
+                    order_id=order.id, dish_id=line.dish_id, name=line.name,
+                    price=line.price, quantity=line.quantity,
+                ))
+        orders.append(order)
+    db.commit()  # one transaction: the claim, every order and the empty cart
+    placed = _order_out(db, orders[0])
+    placed.more_orders = [
+        ExtraOrder(
+            order_id=o.id, restaurant_name=db.get(Restaurant, o.restaurant_id).name,
+            total=o.total, eta_minutes=o.eta_minutes,
+        )
+        for o in orders[1:]
+    ]
+    return placed
 
 
 # ---------- Orders ----------
@@ -571,6 +601,14 @@ def usual_order(db: Session, user: User) -> list[OrderLine]:
     # Most frequent wins; a tie goes to the newest.
     best = max(range(len(keys)), key=lambda n: (keys.count(keys[n]), n))
     return baskets[best]
+
+
+def list_orders(db: Session, user: User) -> list[OrderOut]:
+    """This user's latest orders, newest first."""
+    orders = db.scalars(
+        select(Order).where(Order.user_id == user.id).order_by(Order.id.desc()).limit(20)
+    ).all()
+    return [_order_out(db, order) for order in orders]
 
 
 def track_order(db: Session, user: User, order_id: int) -> OrderOut:

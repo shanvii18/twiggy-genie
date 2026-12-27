@@ -23,7 +23,7 @@ def checks(name: str, asked: dict, used: dict, result: dict, reached_server: boo
                 value = ", ".join(value).replace("_", " ") if isinstance(value, list) else value
                 done.append(f"Added from your words: {words.format(value)}")
     elif name == "add_to_cart" and used.get("quantity", 1) != 0:
-        done.append("Diet, allergies, your city, restaurant open, one restaurant: passed")
+        done.append("Diet, allergies, your city and restaurant open: passed")
     elif name == "preview_order":
         return [{"label": c["label"], "ok": c["ok"]} for c in result["receipt"]]
     elif name == "place_order":

@@ -195,6 +195,16 @@ class CartLine(BaseModel):
     quantity: int
     line_total: int
     blocked_reasons: list[str]
+    restaurant_id: str = ""
+    restaurant_name: str = ""
+
+
+class CartGroup(BaseModel):
+    """One restaurant's part of the cart. It becomes its own order."""
+    restaurant_id: str
+    restaurant_name: str
+    subtotal: int
+    eta_minutes: int
 
 
 class CartOut(BaseModel):
@@ -203,6 +213,7 @@ class CartOut(BaseModel):
     items: list[CartLine]
     total: int
     eta_minutes: int | None
+    groups: list[CartGroup] = []
 
 
 class ReceiptCheck(BaseModel):
@@ -233,6 +244,13 @@ class OrderLine(BaseModel):
     quantity: int
 
 
+class ExtraOrder(BaseModel):
+    order_id: int
+    restaurant_name: str
+    total: int
+    eta_minutes: int
+
+
 class OrderOut(BaseModel):
     order_id: int
     status: Literal["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
@@ -244,3 +262,5 @@ class OrderOut(BaseModel):
     eta_minutes: int
     created_at: datetime
     can_cancel: bool
+    # A cart from several restaurants makes one order each; the others are listed here.
+    more_orders: list[ExtraOrder] = []

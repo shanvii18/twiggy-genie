@@ -62,6 +62,11 @@ def place_order(
     return services.place_order(db, user, body.confirmation_id, body.extra_confirmation)
 
 
+@router.get("/orders", response_model=list[OrderOut])
+def list_orders(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return services.list_orders(db, user)
+
+
 @router.get("/usual", response_model=list[OrderLine])
 def usual_order(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return services.usual_order(db, user)
