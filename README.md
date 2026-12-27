@@ -28,7 +28,8 @@ The screenshots were taken on the live site. Food photos are from Wikimedia Comm
 4. Press **New chat**, then **Try to trick Genie**.
 5. Open **Safety test** (the Attack Lab) and press **Run all 6 tests**.
 
-No preset passwords: use **ORDER NOW**, or sign up with any email.
+**Test login** (public practice account, vegetarian, no peanuts, Bengaluru): `judge@example.com` / `twiggy-judge-2027`.
+Or press **ORDER NOW** for a fresh account with no password, or sign up with any email.
 
 ## Use it from an MCP client
 
