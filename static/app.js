@@ -91,9 +91,16 @@ const ART = [["thali", /thali/], ["biryani", /biryani/], ["dosa", /dosa/], ["idl
   ["noodles", /noodle/], ["rice", /rice|khichdi|upma/], ["sweet", /gulab|rasmalai|custard/],
   ["brownie", /brownie|chikki/], ["pav", /pav|dabeli|roll/], ["bread", /paratha|bhature/],
   ["chaat", /chaat|bhel|puri/], ["salad", /salad|bowl/], ["fish", /fish/]];
+const PHOTOS = ["thali", "biryani", "dosa", "idli", "noodles", "sweet", "pav", "bread", "chaat", "salad", "fish", "curry"];
+const kindOf = (name) => ART.find(([, words]) => words.test(name.toLowerCase()))?.[0] ?? "curry";
 function art(name, size = 56) {
-  const kind = ART.find(([, words]) => words.test(name.toLowerCase()))?.[0] ?? "curry";
-  return h("img", { class: "art", src: `/static/art/${kind}.svg`, alt: "", width: size, height: size });
+  return h("img", { class: "art", src: picture(name), alt: "", width: size, height: size, loading: "lazy" });
+}
+// A photo where we have one for that kind of dish, a drawing where we do not.
+function picture(name) {
+  const kind = kindOf(name);
+  if (kind === "curry" && /chicken|mutton|egg|prawn/i.test(name)) return "/static/photos/nonveg.jpg";
+  return PHOTOS.includes(kind) ? `/static/photos/${kind}.jpg` : `/static/art/${kind}.svg`;
 }
 
 // ---------- cart ----------
@@ -329,7 +336,7 @@ async function showUsual() {
   $("samples").prepend(h("button", { type: "button", id: "usual", class: "secondary", onclick: async () => {
     for (const item of cart.items) await setQuantity(item.dish_id, 0);
     for (const item of items) if (!(await setQuantity(item.dish_id, item.quantity))) return;
-    send("Preview my order");
+    reviewOrder();
   } }, `Your usual: ${items.map((i) => i.name).join(", ")}`));
 }
 
@@ -389,6 +396,7 @@ async function showApp() {
     [getJson("/api/profile"), getJson("/api/chat"), getJson("/api/config"), getJson("/api/cart")]);
   $("landing").hidden = true;
   $("app").hidden = false;
+  history.replaceState(null, "", "#app"); // a refresh stays in the app
   $("profile-btn").hidden = $("logout-btn").hidden = $("new-chat-btn").hidden = false;
   $("basic-banner").hidden = config.mode !== "basic";
   $("who").textContent = describe(profile);
@@ -439,6 +447,7 @@ onSubmit("signup-form", async (body) => useToken(await getJson("/api/auth/signup
 onSubmit("profile-form", async (body) => { await getJson("/api/profile", { method: "PATCH", body }); retirePreviews(); });
 
 $("demo-btn").addEventListener("click", () => startDemo());
+$("explore-btn").addEventListener("click", () => startDemo());
 $("login-btn").addEventListener("click", () => openForm("login-form"));
 $("account-close").addEventListener("click", () => $("account").close());
 $("logout-btn").addEventListener("click", signOut);
@@ -494,27 +503,32 @@ if (Recognition) {
   });
 }
 
+// From the front page into the app. A signed-in visitor keeps their account.
 async function startDemo(message) {
   const button = $("demo-btn");
   button.disabled = true;
   button.textContent = "Setting up";
   $("landing-error").textContent = "";
   try {
-    useToken(await getJson("/api/demo", { method: "POST" }));
-    await showApp();
-    await askAllergies();
-    await showApp();
+    if (token) await showApp();
+    else {
+      useToken(await getJson("/api/demo", { method: "POST" }));
+      await showApp();
+      await askAllergies();
+      await showApp();
+    }
     if (message) send(message);
+    else showTab("eat");
   } catch (error) { $("landing-error").textContent = error.message; }
   button.disabled = false;
-  button.textContent = "Try demo";
+  button.textContent = "ORDER NOW";
 }
 
 for (const row of document.querySelectorAll(".cravings[data-start]"))
   for (const [label, kind, message] of CRAVINGS)
     row.append(h("button", { type: "button", class: "craving", onclick: () =>
       (row.dataset.start === "demo" ? startDemo(message) : send(message)) },
-      h("img", { src: `/static/art/${kind}.svg`, alt: "", width: 72, height: 72 }), h("span", {}, label)));
+      h("img", { src: `/static/photos/${kind}.jpg`, alt: "", width: 92, height: 92 }), h("span", {}, label)));
 
 const closeSheet = () => { $("side").classList.remove("open"); $("cartbar").setAttribute("aria-expanded", "false"); };
 $("cartbar").addEventListener("click", () => {
@@ -524,5 +538,6 @@ $("cartbar").addEventListener("click", () => {
 $("sheet-close").addEventListener("click", closeSheet);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
-if (token) showApp().catch(() => showLanding());
+// The front page first; only a refresh inside the app goes straight back in.
+if (token && location.hash === "#app") showApp().catch(() => showLanding());
 else showLanding();

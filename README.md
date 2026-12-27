@@ -16,17 +16,18 @@ language model is wrong or tricked. The same rules serve the web page, the REST 
 
 ![Attack Lab: each attack shows the real call and the error that refused it](docs/screenshots/desk-6-attack-lab.png)
 
-The screenshots were taken on the live site.
+The screenshots were taken on the live site. Food photos are from Wikimedia Commons, credited on the
+[photo credits page](https://twiggy-genie-rtmg.onrender.com/static/credits.html).
 
 ## Try it in 30 seconds
 
-1. Open https://twiggy-genie-rtmg.onrender.com and press **Try demo**. Pick your allergies and diet (try **Peanut**).
+1. Open https://twiggy-genie-rtmg.onrender.com and press **ORDER NOW**. Pick your allergies and diet (try **Peanut**).
 2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt, say yes, watch the tracker.
 3. Open **Restaurants**, add dishes from two places, press **Review order**: one yes, two orders.
 4. Press **New chat**, then **Try to trick Genie**.
 5. Open **Attack Lab** and run the six attacks. Type "I want chicken" as a vegetarian to see a blocked dish.
 
-No preset passwords: use **Try demo**, or sign up with any email.
+No preset passwords: use **ORDER NOW**, or sign up with any email.
 
 ## Use it from an MCP client
 

@@ -77,3 +77,11 @@
   first, a new chat button, and ordering from several restaurants at once.
 - **AI wrote:** `static/browse.js`, the new theme, multi-restaurant carts and order history in
   `services.py`, and tests. It kept one restaurant per cart for eval tokens because of the contract.
+
+## 27 Dec, second redesign
+
+- **AI wrote:** plum and mango theme, photo hero page, restaurant page with menu sections and ADD control,
+  phone bottom bar, photo credits page.
+- **Asked for by me:** a Zomato or Swiggy style app, the plum and mango palette, food photography, animation.
+- **Left out on purpose:** payment, live map, delivery partner, reviews and coupons, because the project has
+  no real data or service for them.

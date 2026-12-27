@@ -7,8 +7,9 @@
   <meta name="description" content="Say what you want to eat. Genie checks diet, allergies, budget and delivery time, then asks before ordering.">
   <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rozha+One&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&family=Inter:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/premium.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -25,23 +26,32 @@
 
   <main id="main">
     <section id="landing" class="landing" hidden>
-      <div class="board">
+      <div class="hero">
+        <img class="hero-photo" src="/static/photos/hero.jpg" alt="">
         <div class="pitch">
           <p class="hindi" lang="hi">पहले जाँच, फिर ऑर्डर।</p>
-          <h1>Dinner, checked before it is ordered.</h1>
-          <p class="lead">Tell Genie what you want, in English or Hinglish. It finds dishes that fit, shows you what it checked, and orders only after your yes.</p>
+          <h1>Good Food. <em>Great Moments.</em></h1>
+          <p class="lead">Discover food from restaurants around you. Say what you want, and Genie checks your diet, allergies and budget before anything is ordered.</p>
           <p class="actions">
-            <button class="sun big" id="demo-btn">Try demo</button>
-            <button class="ghost big" id="login-btn">Log in or sign up</button>
+            <button class="sun big" id="demo-btn">ORDER NOW</button>
+            <button class="ghost big" id="explore-btn">EXPLORE RESTAURANTS</button>
           </p>
-          <p class="hint">No signup. First we ask about your allergies and diet, then you eat.</p>
+          <p class="hint">No signup needed. <button class="link" id="login-btn">Log in or sign up</button></p>
           <p class="error" id="landing-error" role="alert"></p>
         </div>
-        <img class="thali" src="/static/art/thali.svg" alt="A steel thali with dal, sabzi, paneer, raita, roti, rice and a gulab jamun" width="440" height="440">
+        <div class="plates">
+          <img class="plate p1" src="/static/photos/thali.jpg" alt="An Indian thali with rice, roti and bowls of curry">
+          <img class="plate p2" src="/static/photos/momos.jpg" alt="Steamed momos with chutney">
+          <img class="plate p3" src="/static/photos/sweet.jpg" alt="Gulab jamun">
+          <img class="plate p4" src="/static/photos/noodles.jpg" alt="A bowl of vegetable noodles">
+          <img class="plate p5" src="/static/photos/biryani.jpg" alt="Vegetable biryani">
+          <span class="tag t1">Allergy checked<small>on every order</small></span>
+          <span class="tag t2">Your yes first<small>then we order</small></span>
+        </div>
       </div>
       <div class="below">
         <h2>What are you craving?</h2>
-        <p class="hint">One tap starts the demo and asks Genie for it.</p>
+        <p class="hint">One tap and Genie finds it for you.</p>
         <div class="cravings" data-start="demo"></div>
         <div class="explain" aria-label="What Genie checks">
           <h2>Checked by code on every order</h2>
@@ -51,6 +61,7 @@
           </ul>
           <p>The AI model cannot switch any of these off. <a href="/attacks">Try to break them.</a></p>
         </div>
+        <p class="hint photo-note">Food photos show the kind of dish, not a restaurant's own plate. <a href="/static/credits.html">Photo credits</a></p>
       </div>
     </section>
 
@@ -104,14 +115,30 @@
         </section>
       </aside>
       <button class="cartbar" id="cartbar" aria-controls="side" aria-expanded="false">Cart is empty</button>
+      <nav class="tabbar" aria-label="App">
+        <button type="button" data-nav="home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</button>
+        <button type="button" data-nav="eat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>Explore</button>
+        <button type="button" data-nav="genie"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Genie</button>
+        <button type="button" data-nav="orders"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Orders</button>
+        <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-5 15-5 16 0"/></svg>Profile</button>
+      </nav>
     </section>
   </main>
 
   <dialog id="menu" aria-labelledby="menu-title">
-    <h2 id="menu-title"></h2>
-    <p class="fine" id="menu-about"></p>
-    <ul class="dishes" id="menu-list"></ul>
-    <button type="button" class="primary" id="menu-close">Done</button>
+    <div class="menu-cover" id="menu-cover">
+      <button type="button" id="menu-close">&larr; Back</button>
+      <h2 id="menu-title"></h2>
+      <p id="menu-about"></p>
+    </div>
+    <div class="menu-bar">
+      <input id="menu-find" type="search" maxlength="60" placeholder="Search in this menu" aria-label="Search in this menu">
+      <div class="pills" id="menu-cats" aria-label="Menu sections"></div>
+    </div>
+    <div class="menu-list" id="menu-list"></div>
+    <p class="fine photo-note">Photos show the kind of dish, not this restaurant's own plate.</p>
+    <p class="sr" id="menu-said" role="status"></p>
+    <button type="button" class="primary menu-cart" id="menu-cart" hidden></button>
   </dialog>
 
   <dialog id="ask" aria-labelledby="ask-title">

@@ -46,3 +46,13 @@ def test_every_dish_picture_the_page_can_ask_for_exists():
     kinds = re.findall(r'\["(\w+)", /', table) + ["curry"]
     assert len(kinds) > 10
     assert all((STATIC / "art" / f"{kind}.svg").is_file() for kind in kinds)
+
+
+def test_every_photo_the_page_uses_exists_and_is_credited():
+    pages = "".join((STATIC / n).read_text("utf-8") for n in ("index.html", "app.js", "browse.js", "premium.css"))
+    listed = re.search(r"const PHOTOS = \[(.*?)\]", (STATIC / "app.js").read_text("utf-8")).group(1)
+    names = set(re.findall(r'"(\w+)"', listed)) | set(re.findall(r"photos/(\w+)\.jpg", pages))
+    credits = (STATIC / "credits.html").read_text("utf-8")
+    for name in names:
+        assert (STATIC / "photos" / f"{name}.jpg").is_file(), name
+        assert f"photos/{name}.jpg" in credits, name
