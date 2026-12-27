@@ -18,6 +18,8 @@ let cuisine = "";
 // ---------- tabs ----------
 
 function showTab(name) {
+  $("app").dataset.view = name;
+  closeSheet();
   for (const tab of document.querySelectorAll(".tabs button"))
     tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
   for (const panel of document.querySelectorAll(".panel")) panel.hidden = panel.id !== `tab-${name}`;
@@ -71,12 +73,15 @@ function highlights(list) {
 }
 
 function restaurantCard(r) {
-  const cover = r.dishes[0]?.name ?? r.cuisine;
+  const open = r.dishes.length > 0;
+  // The first dish we have a photograph for.
+  const cover = (r.dishes.find((d) => picture(d.name).includes("/photos/")) ?? r.dishes[0])?.name ?? r.cuisine;
   return h("button", { type: "button", class: "place", onclick: () => openMenu(r.restaurant_id) },
     h("span", { class: "cover" }, h("img", { src: picture(cover), alt: "", loading: "lazy" }),
-      h("span", { class: "rating" }, `${r.rating} ★`)),
-    h("span", { class: "place-name" }, h("b", {}, r.name)),
-    h("span", { class: "fine-line" }, r.dishes.length ? `${r.cuisine}, ${fastest(r)} min, from ₹${cheapest(r)}` : `${r.cuisine}, closed now`));
+      open ? h("span", { class: "deal" }, `Starts at ₹${cheapest(r)}`) : null,
+      h("span", { class: "time" }, open ? `${fastest(r)} min` : "Closed now")),
+    h("span", { class: "place-name" }, h("b", {}, r.name), h("span", { class: "rating" }, `${r.rating} ★`)),
+    h("span", { class: "fine-line" }, open ? `${r.cuisine}, ${r.dishes[0].name}` : r.cuisine));
 }
 
 // ---------- one restaurant ----------
@@ -259,3 +264,11 @@ for (const button of document.querySelectorAll(".tabbar button"))
     else showTab(where);
   });
 $("ask").addEventListener("cancel", (e) => e.preventDefault()); // Escape does not skip the question
+
+$("where").addEventListener("click", () => $("profile-btn").click());
+
+// The shortcuts in the empty cart.
+function browseCuisine(name) {
+  showTab("eat");
+  [...$("cuisines").children].find((b) => b.textContent === name)?.click();
+}

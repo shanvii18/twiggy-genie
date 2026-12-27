@@ -142,3 +142,123 @@ h1, h2, h3, .brand { font-weight: 800; letter-spacing: -0.02em; }
 .places > * + * { margin-top: .75rem; }
 .dish-text small.top-tag { color: var(--coral); }
 .empty-plate .art { border-radius: 50%; object-fit: cover; aspect-ratio: 1; }
+
+/* ---------- wordmark ---------- */
+.top .brand { font-size: 1.3rem; font-weight: 600; color: #fff; gap: .6rem; letter-spacing: -0.03em; }
+.top .brand b { color: var(--marigold); font-weight: 800; }
+.top .brand img { width: 32px; height: 32px; }
+
+/* ---------- hero: one photograph, art directed ---------- */
+.hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 3rem; padding-block: 2.5rem; background: radial-gradient(90% 80% at 75% 40%, #6a3a6f 0%, transparent 60%), radial-gradient(60% 60% at 0% 100%, #5a2a3c 0%, transparent 70%), #2e1732; }
+.hero::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); opacity: .16; }
+.hero::after { width: 40rem; height: 40rem; right: -6rem; top: -8rem; background: radial-gradient(circle, rgba(255, 185, 56, .22), transparent 65%); animation-duration: 16s; }
+.hero h1 { letter-spacing: -0.045em; }
+.feast { margin: 0; position: relative; height: min(38rem, 74vh); border-radius: 18rem 18rem 28px 28px; overflow: hidden; box-shadow: 0 50px 80px -30px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 185, 56, .35); animation: reveal 1.2s cubic-bezier(.2, .7, .2, 1) backwards; }
+.feast img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.08) translate(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -14px)); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.feast:hover img { transform: scale(1.12) translate(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -14px)); }
+.feast::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(34, 15, 38, .85)); pointer-events: none; }
+.feast figcaption { position: absolute; z-index: 1; left: 1.5rem; right: 1.5rem; bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; font-weight: 700; font-size: .92rem; color: #fff8ee; }
+.feast figcaption span { border-left: 3px solid var(--marigold); padding-left: .6rem; }
+@keyframes reveal { from { opacity: 0; transform: scale(.94) translateY(30px); } }
+
+/* ---------- after ORDER NOW: the marketplace uses the full width ---------- */
+#app:not([data-view="genie"]) { grid-template-columns: minmax(0, 1fr); }
+#app:not([data-view="genie"]) .chat { max-width: 1180px; }
+#app:not([data-view="genie"]) .side { display: none; position: fixed; z-index: 6; right: 0; top: 60px; bottom: 0; width: min(24rem, 100%); box-shadow: -30px 0 60px -30px rgba(43, 21, 48, .5); }
+#app:not([data-view="genie"]) .side.open { display: flex; }
+#app:not([data-view="genie"]) .sheet-close { display: block; align-self: flex-end; flex: none; }
+@media (min-width: 861px) {
+  #app:not([data-view="genie"]) .cartbar:not(.quiet) { display: block; position: fixed; z-index: 4; right: 1.5rem; bottom: 1.5rem; background: var(--accent); color: #fff; font-weight: 800; padding-inline: 1.5rem; min-height: 56px; box-shadow: 0 20px 30px -14px rgba(43, 21, 48, .8); }
+}
+.where { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.place-pin { display: flex; align-items: center; gap: .5rem; background: none; border: 0; padding: 0 .25rem; text-align: left; line-height: 1.2; }
+.place-pin svg { color: var(--coral); }
+.place-pin b { display: block; font-size: 1.05rem; } .place-pin small { display: block; color: var(--muted); }
+.where .find { flex: 1; min-width: min(100%, 20rem); background: #fff; border-radius: 16px; padding: .3rem; box-shadow: 0 14px 30px -18px rgba(64, 35, 68, .55); }
+.where .find input { border: 0; }
+.mind { margin: .75rem 0 0; font-size: 1.25rem; }
+#cuisines { gap: 1.4rem; }
+#cuisines .craving { background: none; box-shadow: none; flex: 0 0 auto; min-width: 92px; padding: 0 0 .4rem; border-radius: 0; color: var(--ink); border-bottom: 3px solid transparent; }
+#cuisines .craving img { width: 92px; height: 92px; box-shadow: 0 16px 22px -14px rgba(64, 35, 68, .7); }
+#cuisines .craving[aria-pressed="true"] { border-bottom-color: var(--marigold); background: none; color: var(--accent); }
+.pill { border-radius: 10px; box-shadow: 0 4px 10px -8px rgba(64, 35, 68, .6); }
+.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+.row .place { flex-basis: 19rem; }
+.place { padding-bottom: .9rem; }
+.cover { height: 200px; }
+.cover .time { position: absolute; right: .6rem; bottom: .6rem; background: #fff; color: var(--ink); border-radius: 8px; padding: .1rem .5rem; font-size: .78rem; font-weight: 800; }
+.cover .deal { position: absolute; left: 0; bottom: .6rem; background: linear-gradient(90deg, rgba(43, 21, 48, .95), rgba(43, 21, 48, .75)); color: #fff; padding: .15rem .8rem .15rem .7rem; border-radius: 0 8px 8px 0; font-weight: 800; font-size: .86rem; }
+.place-name { font-size: 1.1rem; padding-top: .25rem; }
+.place .rating { position: static; }
+.banner-photo { min-height: 190px; }
+
+/* ---------- Ask Genie ---------- */
+#app[data-view="genie"] { grid-template-columns: minmax(0, 1fr) 390px; }
+#app[data-view="genie"] .chat { max-width: 860px; }
+.concierge { display: flex; align-items: center; gap: .75rem; padding: .75rem 0 .25rem; flex: none; }
+.concierge img { width: 44px; height: 44px; }
+.concierge h2 { margin: 0; font-size: 1.2rem; }
+.concierge p { margin: 0; font-size: .82rem; color: var(--muted); }
+.concierge p::before { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--good); margin-right: .4rem; }
+.welcome { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: .9rem; padding: 1rem .15rem; animation: rise .5s ease-out; }
+#tab-genie:has(#log > *) .welcome { display: none; }
+#tab-genie:not(:has(#log > *)) .log { display: none; }
+.welcome h3 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+.welcome > p { margin: 0; color: var(--muted); max-width: 32rem; }
+#samples.samples { display: flex; flex-wrap: wrap; }
+#samples button { border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 20px -16px rgba(64, 35, 68, .7); font-weight: 600; }
+#samples button:hover { border-color: var(--marigold); transform: translateY(-2px); }
+#samples .trick { border: 1.5px dashed var(--accent); }
+.log > * { animation: rise .3s ease-out; }
+.msg { border-radius: 20px; }
+.msg.user { border-bottom-right-radius: 6px; padding-inline: 1.1rem; }
+.msg.genie { position: relative; margin-left: 40px; border: 0; background: #fff; box-shadow: 0 12px 24px -20px rgba(64, 35, 68, .7); border-top-left-radius: 6px; max-width: calc(100% - 40px); }
+.msg.genie::before { content: ""; position: absolute; left: -40px; top: 0; width: 30px; height: 30px; background: url("/static/mark.svg") center / cover; }
+.msg.problem { border: 1px solid var(--bad); }
+.typing::after { content: ""; display: inline-block; width: 1.6em; text-align: left; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.options { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .9rem; margin-left: 40px; }
+.pick { display: flex; flex-direction: column; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 18px 32px -24px rgba(64, 35, 68, .75); transition: transform .2s; }
+.pick:hover { transform: translateY(-4px); }
+.pick-photo { position: relative; height: 140px; overflow: hidden; }
+.pick-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.pick:hover .pick-photo img { transform: scale(1.1); }
+.pick-photo .rating { position: absolute; right: .5rem; bottom: .5rem; }
+.pick-body { display: flex; flex-direction: column; gap: .2rem; padding: .7rem .8rem .8rem; flex: 1; font-size: .86rem; color: var(--muted); }
+.pick-body b { color: var(--ink); font-size: 1rem; }
+.pick-body .why { color: var(--good); font-weight: 600; flex: 1; }
+.pick-foot { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .4rem; }
+.pick-foot strong { font-size: 1.1rem; color: var(--ink); }
+.composer { gap: .4rem; background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: .35rem; margin-bottom: calc(.75rem + env(safe-area-inset-bottom)); box-shadow: 0 18px 30px -22px rgba(64, 35, 68, .8); }
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.composer input { border: 0; background: none; outline: none; padding-left: 1rem; }
+.composer .mic { border: 0; }
+
+/* ---------- cart panel ---------- */
+#app[data-view="genie"] .side { background: var(--bg); border-left: 1px solid var(--line); }
+.side .card { border: 0; border-radius: 24px; }
+.side #cart-card h2 { display: flex; justify-content: space-between; align-items: center; }
+.empty-cart { text-align: center; padding: 1.25rem .25rem .5rem; }
+.empty-cart img { width: 72px; height: 72px; }
+.empty-cart b { display: block; font-size: 1.1rem; margin: .75rem 0 .25rem; }
+.empty-cart p { margin: 0 0 1rem; color: var(--muted); font-size: .9rem; }
+.empty-cart .pills { justify-content: center; }
+.line.plain { color: var(--muted); font-size: .9rem; }
+#cart .primary { width: 100%; margin-top: .75rem; min-height: 52px; }
+.cartbar.bump { animation: pop .35s ease-out; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 2rem; }
+  .feast { height: 22rem; border-radius: 11rem 11rem 24px 24px; }
+  #app:not([data-view="genie"]) .side { top: 15vh; width: 100%; }
+  #app[data-view="genie"] { grid-template-columns: minmax(0, 1fr); }
+  #app[data-view="genie"] .side { background: var(--bg); }
+}
+@media (max-width: 640px) {
+  .concierge { padding-top: .5rem; } .concierge img { width: 36px; height: 36px; }
+  .msg.genie, .options { margin-left: 0; } .msg.genie::before { display: none; } .msg.genie { max-width: 92%; }
+  .welcome { justify-content: flex-start; }
+  #cuisines { gap: .9rem; } #cuisines .craving { min-width: 76px; } #cuisines .craving img { width: 76px; height: 76px; }
+  .cover { height: 180px; }
+  #samples.samples button { font-size: .86rem; }
+}

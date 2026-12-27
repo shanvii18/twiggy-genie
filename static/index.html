@@ -14,7 +14,7 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
-    <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28"><span>Twiggy Genie</span></a>
+    <a class="brand" href="/"><img src="/static/mark.svg" alt="" width="28" height="28"><span>Twiggy <b>Genie</b></span></a>
     <nav>
       <a href="/connect">Connect<span class="wide"> your</span> AI</a>
       <a href="/attacks">Attack<span class="wide"> Lab</span></a><a href="/evals">Evals</a>
@@ -27,7 +27,6 @@
   <main id="main">
     <section id="landing" class="landing" hidden>
       <div class="hero">
-        <img class="hero-photo" src="/static/photos/hero.jpg" alt="">
         <div class="pitch">
           <p class="hindi" lang="hi">पहले जाँच, फिर ऑर्डर।</p>
           <h1>Good Food. <em>Great Moments.</em></h1>
@@ -39,15 +38,10 @@
           <p class="hint">No signup needed. <button class="link" id="login-btn">Log in or sign up</button></p>
           <p class="error" id="landing-error" role="alert"></p>
         </div>
-        <div class="plates">
-          <img class="plate p1" src="/static/photos/thali.jpg" alt="An Indian thali with rice, roti and bowls of curry">
-          <img class="plate p2" src="/static/photos/momos.jpg" alt="Steamed momos with chutney">
-          <img class="plate p3" src="/static/photos/sweet.jpg" alt="Gulab jamun">
-          <img class="plate p4" src="/static/photos/noodles.jpg" alt="A bowl of vegetable noodles">
-          <img class="plate p5" src="/static/photos/biryani.jpg" alt="Vegetable biryani">
-          <span class="tag t1">Allergy checked<small>on every order</small></span>
-          <span class="tag t2">Your yes first<small>then we order</small></span>
-        </div>
+        <figure class="feast">
+          <img src="/static/photos/hero.jpg" alt="A table full of Indian dishes: curries, kebabs and breads seen from above">
+          <figcaption><span>Checked for your allergies</span><span>Ordered only after your yes</span></figcaption>
+        </figure>
       </div>
       <div class="below">
         <h2>What are you craving?</h2>
@@ -65,7 +59,7 @@
       </div>
     </section>
 
-    <section id="app" class="app" hidden>
+    <section id="app" class="app" data-view="genie" hidden>
       <div class="chat">
         <div class="tabs" role="tablist" aria-label="Sections">
           <button type="button" role="tab" data-tab="genie" aria-selected="true">Ask Genie</button>
@@ -74,13 +68,20 @@
         </div>
         <div class="panel" id="tab-genie">
         <p class="banner" id="basic-banner" hidden>Basic mode: no AI model set, so only simple requests work.</p>
+        <div class="concierge">
+          <img src="/static/mark.svg" alt="">
+          <div><h2>Ask Genie</h2><p>Your personal food concierge</p></div>
+        </div>
         <p class="who" id="who"></p>
+        <div class="welcome">
+          <h3>Hello! What are you craving today?</h3>
+          <p>Tell me what you are in the mood for. I will find something that fits your taste, budget and diet.</p>
+          <div class="samples" id="samples" aria-label="Sample requests"></div>
+        </div>
         <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
-        <div class="cravings" id="cravings" data-start="chat" aria-label="Quick cravings"></div>
-        <div class="samples" id="samples" aria-label="Sample requests"></div>
         <form id="chat-form" class="composer">
           <label for="message" class="sr">Your message</label>
-          <input id="message" maxlength="500" autocomplete="off" placeholder="What would you like to eat?">
+          <input id="message" maxlength="500" autocomplete="off" placeholder="Tell Genie what you're craving...">
           <button type="button" class="secondary mic" id="mic" aria-label="Speak your request" hidden>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </button>
@@ -88,11 +89,18 @@
         </form>
         </div>
         <div class="panel scrolls" id="tab-eat" hidden>
-          <form class="find" id="find-form" role="search">
-            <label for="find" class="sr">Search a dish or restaurant</label>
-            <input id="find" type="search" maxlength="100" placeholder="Search dosa, paneer, brownie">
-            <button class="primary">Search</button>
-          </form>
+          <div class="where">
+            <button type="button" class="place-pin" id="where">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+              <span><b id="where-city">Your city</b><small id="where-address">Change delivery details</small></span>
+            </button>
+            <form class="find" id="find-form" role="search">
+              <label for="find" class="sr">Search a dish or restaurant</label>
+              <input id="find" type="search" maxlength="100" placeholder="Search for restaurant or dish">
+              <button class="primary">Search</button>
+            </form>
+          </div>
+          <h3 class="mind">What's on your mind?</h3>
           <div class="cravings" id="cuisines" aria-label="Cuisines"></div>
           <div class="pills" id="filters" aria-label="Filters"></div>
           <div class="places" id="restaurants"></div>

@@ -85,3 +85,9 @@
 - **Asked for by me:** a Zomato or Swiggy style app, the plum and mango palette, food photography, animation.
 - **Left out on purpose:** payment, live map, delivery partner, reviews and coupons, because the project has
   no real data or service for them.
+
+## 27 Dec, third design round
+
+- **AI wrote:** new cloche logo, one-photograph hero, full-width marketplace after ORDER NOW, Ask Genie
+  welcome screen and recommendation cards, new cart panel.
+- **Changed or rejected by me:** rejected the floating round photos, the old logo and the plain chat screen.

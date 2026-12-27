@@ -159,9 +159,9 @@ def after_call(state: dict, name: str, result: dict) -> dict:
             _remember_dishes(state, r["name"], r["dishes"])
         # The numbered choices the user sees, so "the second one" has one meaning.
         groups = result["restaurants"] if not result["note"] else result["closest"]
-        picks = [(r["name"], r["dishes"][0]) for r in groups if r["dishes"]][:3]
+        picks = [(r, r["dishes"][0]) for r in groups if r["dishes"]][:3]
         state["options"] = [d["dish_id"] for _, d in picks]
-        result["options"] = [{**d, "restaurant": name} for name, d in picks]
+        result["options"] = [{**d, "restaurant": r["name"], "cuisine": r.get("cuisine", "")} for r, d in picks]
         if result["instead"]:
             _remember_dishes(state, result["instead"]["restaurant_name"], [result["instead"]])
     elif name == "get_menu":
