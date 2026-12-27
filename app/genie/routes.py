@@ -14,9 +14,9 @@ from ..auth import bearer, current_user
 from ..config import LLM_PROVIDER
 from ..db import SessionLocal, get_db
 from ..models import Conversation, User
-from ..schemas import CITY_CENTRES, TokenOut
+from ..schemas import CITY_CENTRES, OrderOut, PlaceOrderIn, TokenOut
 from ..security import create_token
-from .agent import load_state, run_turn
+from .agent import load_state, run_turn, save_state
 from .basic import BasicLLM
 from .llm import GeminiLLM
 
@@ -74,6 +74,18 @@ def chat(
 
     return StreamingResponse(events(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.post("/chat/confirm", response_model=OrderOut, status_code=201)
+def confirm_order(
+    body: PlaceOrderIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    """The receipt's "Yes" button. A click is the user's own yes, so no model is needed."""
+    order = services.place_order(db, user, body.confirmation_id, body.extra_confirmation)
+    state = load_state(db, user)
+    state.update(pending=None, cart=None, last_order_id=order.order_id, max_total=None, max_minutes=None)
+    save_state(db, user.id, state)
+    return order
 
 
 @router.get("/chat")

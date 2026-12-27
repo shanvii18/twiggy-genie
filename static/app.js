@@ -235,7 +235,7 @@ function receipt(preview) {
     ...preview.warnings.map((w) => h("p", { class: "warning" }, `${w} You will be asked twice.`)),
     h("p", { class: "fine" }, `Deliver to ${preview.address}. This preview works for 10 minutes.`),
     h("p", { class: "actions" },
-      h("button", { type: "button", class: "primary", onclick: () => send("Yes") }, "Yes, place order"),
+      h("button", { type: "button", class: "primary", onclick: (e) => confirmOrder(preview, e.currentTarget) }, "Yes, place order"),
       h("button", { type: "button", class: "secondary", onclick: () => $("message").focus() }, "Change something")));
   pinned = card;
   add(card);
@@ -256,6 +256,27 @@ function decided(trace, total) {
   add(h("details", { class: "decided" },
     h("summary", {}, `How Genie decided: ${trace.length} step${trace.length > 1 ? "s" : ""}, ${seconds(total)}`),
     h("ol", {}, ...rows)));
+}
+
+async function confirmOrder(preview, button) {
+  // A big order needs a second, separate yes.
+  if (preview.needs_extra_confirmation && !button.dataset.sure) {
+    button.dataset.sure = "1";
+    button.textContent = `Yes, I am sure: ₹${preview.total}`;
+    return;
+  }
+  button.disabled = true;
+  try {
+    const order = await getJson("/api/chat/confirm", { method: "POST", body: {
+      confirmation_id: preview.confirmation_id, extra_confirmation: Boolean(button.dataset.sure) } });
+    retirePreviews();
+    say("genie", `Order #${order.order_id} is placed, about ${order.eta_minutes} minutes.`
+      + order.more_orders.map((o) => ` Order #${o.order_id} from ${o.restaurant_name}, about ${o.eta_minutes} minutes.`).join(""));
+    handle({ type: "order", order });
+  } catch (error) {
+    problem(error.message);
+    button.disabled = false;
+  }
 }
 
 function handle(event) {

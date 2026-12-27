@@ -435,3 +435,14 @@ def test_start_over_forgets_the_chat_and_empties_the_cart(client, new_user, mode
     assert client.delete("/api/chat", headers=user).status_code == 204
     assert client.get("/api/chat", headers=user).json() == {"history": [], "last_order_id": None}
     assert cart_of(client, user)["items"] == []
+
+
+def test_the_yes_button_places_the_previewed_order_once_without_the_model(client, new_user, model):
+    user = new_user()
+    shown = previewed(client, model, user)
+    body = {"confirmation_id": shown["confirmation_id"]}
+    first = client.post("/api/chat/confirm", json=body, headers=user)
+    assert first.status_code == 201
+    assert client.get("/api/chat", headers=user).json()["last_order_id"] == first.json()["order_id"]
+    again = client.post("/api/chat/confirm", json=body, headers=user)
+    assert again.json()["code"] == "CONFIRMATION_INVALID"
