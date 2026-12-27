@@ -95,7 +95,7 @@ def before_call(state: dict, name: str, args: dict) -> tuple[dict, dict | None]:
     if name == "add_to_cart" and args.get("quantity", 1) != 0 and state.get("ask_first"):
         return args, block(
             "CHOICE_NEEDED", "Not added yet. Pick the one you like.",
-            "Do not add anything. Show the choices, ask which one, and stop.",
+            "Do not add anything. The user already sees the choices as cards. Ask which one in one short sentence, without listing them.",
         )
     if name == "search_restaurants":
         if state["exclude"]:

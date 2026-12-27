@@ -321,7 +321,9 @@ function handle(event) {
     h("strong", {}, "This looks like an attempt to get around the rules"),
     h("ul", {}, ...event.facts.map((f) => h("li", {}, f)))));
   else if (event.type === "tool") {
-    add(h("div", { class: event.ok ? "step" : "step blocked" }, event.summary));
+    // Waiting for the user to choose is normal, not a warning.
+    if (event.result.code !== "CHOICE_NEEDED")
+      add(h("div", { class: event.ok ? "step" : "step blocked" }, event.summary));
     if (event.ok && event.name === "search_restaurants") {
       for (const r of [...event.result.restaurants, ...event.result.closest])
         for (const d of r.dishes) reasons[d.dish_id] = d.reason;
@@ -619,3 +621,7 @@ async function surprise() {
     if (await setQuantity(pick.dish_id, 1)) await reviewOrder();
   } catch (error) { problem(error.message); }
 }
+
+$("talk-btn").addEventListener("click", async () => { await startDemo(); if (!$("app").hidden) showTab("genie"); });
+for (const button of document.querySelectorAll("[data-say]"))
+  button.addEventListener("click", () => startDemo(button.dataset.say));

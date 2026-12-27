@@ -322,3 +322,19 @@ h1, h2, h3, .brand { font-weight: 800; letter-spacing: -0.02em; }
 #account .x { position: sticky; top: 0; float: right; margin: -.5rem -.5rem 0 0; min-height: 40px; width: 40px; padding: 0; font-size: 1.5rem; line-height: 1; background: var(--accent-soft); z-index: 1; }
 .moods { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: 40px; }
 @media (max-width: 640px) { .moods { margin-left: 0; } }
+
+/* ---------- Genie, the centre of the front page ---------- */
+.genie-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: center; padding: 4.5rem max(1.25rem, calc((100% - 1100px) / 2)); color: #fff8ee; background: radial-gradient(60% 90% at 80% 50%, #7a4580 0%, transparent 65%), var(--accent); }
+.genie-hero .orb { width: 96px; height: 96px; border-radius: 28px; box-shadow: 0 0 0 10px rgba(255, 185, 56, .14), 0 0 70px rgba(255, 185, 56, .65); animation: halo 3.5s ease-in-out infinite; }
+@keyframes halo { 50% { box-shadow: 0 0 0 20px rgba(255, 185, 56, .07), 0 0 100px rgba(255, 185, 56, .85); } }
+.genie-hero h2 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.05; margin: 1.5rem 0 1rem; }
+.genie-hero h2 b { display: block; color: var(--marigold); }
+.genie-hero p { color: #f0e3f1; font-size: 1.1rem; max-width: 32rem; }
+.genie-hero .try { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.genie-hero .try button { background: rgba(255, 255, 255, .1); border-color: rgba(255, 248, 238, .4); color: #fff8ee; font-weight: 600; }
+.genie-hero .try button:hover { background: rgba(255, 255, 255, .2); }
+.talk { display: flex; flex-direction: column; gap: .75rem; background: var(--bg); color: var(--ink); border-radius: 28px; padding: 1.5rem; box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .7); }
+.talk p { margin: 0; font-size: .98rem; color: var(--ink); padding: .65rem .95rem; border-radius: 18px; background: #fff; max-width: 90%; }
+.talk p.me { align-self: flex-end; background: var(--accent); color: #fff; }
+.talk small { color: var(--muted); }
+@media (max-width: 860px) { .genie-hero { grid-template-columns: 1fr; gap: 2rem; padding-block: 3rem; } }
