@@ -17,7 +17,7 @@
     <nav>
       <a href="/connect">Connect<span class="wide"> your</span> AI</a>
       <a href="/attacks">Attack<span class="wide"> Lab</span></a><a href="/evals">Evals</a>
-      <button class="link restart" id="new-chat-btn" hidden>Start over</button>
+      <button class="link restart" id="new-chat-btn" hidden>New chat</button>
       <button class="link" id="profile-btn" hidden><span class="wide">My profile</span><span class="narrow">Profile</span></button>
       <button class="link" id="logout-btn" hidden>Sign out</button>
     </nav>
@@ -34,7 +34,7 @@
             <button class="sun big" id="demo-btn">Try demo</button>
             <button class="ghost big" id="login-btn">Log in or sign up</button>
           </p>
-          <p class="hint">The demo user is vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. No signup.</p>
+          <p class="hint">No signup. First we ask about your allergies and diet, then you eat.</p>
           <p class="error" id="landing-error" role="alert"></p>
         </div>
         <img class="thali" src="/static/art/thali.svg" alt="A steel thali with dal, sabzi, paneer, raita, roti, rice and a gulab jamun" width="440" height="440">
@@ -56,6 +56,12 @@
 
     <section id="app" class="app" hidden>
       <div class="chat">
+        <div class="tabs" role="tablist" aria-label="Sections">
+          <button type="button" role="tab" data-tab="genie" aria-selected="true">Ask Genie</button>
+          <button type="button" role="tab" data-tab="eat" aria-selected="false">Restaurants</button>
+          <button type="button" role="tab" data-tab="orders" aria-selected="false">My orders</button>
+        </div>
+        <div class="panel" id="tab-genie">
         <p class="banner" id="basic-banner" hidden>Basic mode: no AI model set, so only simple requests work.</p>
         <p class="who" id="who"></p>
         <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation"></div>
@@ -69,6 +75,21 @@
           </button>
           <button class="primary" id="send">Send</button>
         </form>
+        </div>
+        <div class="panel scrolls" id="tab-eat" hidden>
+          <form class="find" id="find-form" role="search">
+            <label for="find" class="sr">Search a dish or restaurant</label>
+            <input id="find" type="search" maxlength="100" placeholder="Search dosa, paneer, brownie">
+            <button class="primary">Search</button>
+          </form>
+          <div class="cravings" id="cuisines" aria-label="Cuisines"></div>
+          <div class="pills" id="filters" aria-label="Filters"></div>
+          <div class="places" id="restaurants"></div>
+        </div>
+        <div class="panel scrolls" id="tab-orders" hidden>
+          <h2>Your orders</h2>
+          <div id="history"></div>
+        </div>
       </div>
 
       <aside class="side" id="side" aria-label="Cart and order">
@@ -85,6 +106,29 @@
       <button class="cartbar" id="cartbar" aria-controls="side" aria-expanded="false">Cart is empty</button>
     </section>
   </main>
+
+  <dialog id="menu" aria-labelledby="menu-title">
+    <h2 id="menu-title"></h2>
+    <p class="fine" id="menu-about"></p>
+    <ul class="dishes" id="menu-list"></ul>
+    <button type="button" class="primary" id="menu-close">Done</button>
+  </dialog>
+
+  <dialog id="ask" aria-labelledby="ask-title">
+    <form id="ask-form">
+      <h2 id="ask-title">First, any allergies?</h2>
+      <p class="fine">Genie will never suggest or order these.</p>
+      <div class="chips" id="ask-allergies"></div>
+      <h3>What do you eat?</h3>
+      <div class="chips" id="ask-diet"></div>
+      <div class="ask-row">
+        <label>City <select name="city" id="ask-city"></select></label>
+        <label>Budget per order, ₹ <input name="budget" type="number" min="1" max="100000" inputmode="numeric"></label>
+      </div>
+      <p class="error" id="ask-error" role="alert"></p>
+      <button class="primary big" disabled>Show me food</button>
+    </form>
+  </dialog>
 
   <dialog id="account">
     <form id="login-form">
@@ -134,5 +178,6 @@
   </template>
 
   <script src="/static/app.js" defer></script>
+  <script src="/static/browse.js" defer></script>
 </body>
 </html>

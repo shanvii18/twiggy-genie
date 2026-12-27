@@ -18,11 +18,11 @@ The screenshots were taken in basic mode (no AI model key), which shows a yellow
 
 ## Try it in 30 seconds
 
-1. Open https://twiggy-genie-rtmg.onrender.com and press **Try demo**. You are a vegetarian with a peanut allergy in Bengaluru, budget ₹500.
-2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt.
-3. Press **Yes, place order** and watch the tracker (about 25 seconds per step).
-4. Press **Start over**, then **Try to trick Genie**.
-5. Open **Attack Lab** and run the six attacks. Type "I want chicken" to see a blocked dish and its safe swap.
+1. Open https://twiggy-genie-rtmg.onrender.com and press **Try demo**. Pick your allergies and diet (try **Peanut**).
+2. Press **Spicy, under ₹300, in 40 minutes**. Read the safety receipt, say yes, watch the tracker.
+3. Open **Restaurants**, add dishes from two places, press **Review order**: one yes, two orders.
+4. Press **New chat**, then **Try to trick Genie**.
+5. Open **Attack Lab** and run the six attacks. Type "I want chicken" as a vegetarian to see a blocked dish.
 
 No preset passwords: use **Try demo**, or sign up with any email.
 
@@ -104,6 +104,9 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 | Attack Lab (`/attacks`), six attacks on the real MCP server | Done |
 | Blocked dish: why, and the closest safe option | Done |
 | "How Genie decided" timeline | Done |
+| Browse restaurants, filters, menus, order history, reorder | Done |
+| Allergy and diet question before the demo and on every new chat | Done |
+| One cart from several restaurants (web accounts), one order each | Done |
 | Public deployment (Render + Neon, Singapore) | Done |
 | Group orders | Not built, on purpose |
 

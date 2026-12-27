@@ -62,6 +62,7 @@ erDiagram
 
 | Decision | Why | What it costs |
 |---|---|---|
+| Web accounts may mix restaurants in one cart (one order each); eval tokens may not | People want sweets from one shop and dinner from another; the contest contract keeps one restaurant per cart | Two behaviours to test |
 | `is_open` decides whether a restaurant takes orders; `open_hours` is shown only | The dataset README defines it that way | Hours may look contradictory |
 | ETA = slowest dish + `ceil(km × 1.3 / 25 × 60)` | 1.3 turns a straight line into road distance, 25 km/h is a city average | No traffic, user at city centre |
 | Total = sum of dish prices | "Under 300" means one clear thing | No fees or tax |

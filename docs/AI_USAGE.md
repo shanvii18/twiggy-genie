@@ -70,3 +70,10 @@
   screen at 360px and 1440px with Playwright; one real-model turn.
 - **What I checked:** TODO (fill in yourself)
 - **What I changed or rejected:** TODO (fill in yourself)
+
+## 27 Dec: delivery-app interface and multi-restaurant carts (Claude Code)
+
+- **I asked for:** a delivery-app feel in a colour of its own, more features, the allergy question
+  first, a new chat button, and ordering from several restaurants at once.
+- **AI wrote:** `static/browse.js`, the new theme, multi-restaurant carts and order history in
+  `services.py`, and tests. It kept one restaurant per cart for eval tokens because of the contract.

@@ -19,9 +19,8 @@ const reasons = {};
 let token = localStorage.getItem("token");
 let cart = null;
 let busy = false;
-let following = null;
+const following = new Map(); // order id -> last stage drawn
 let spoken = false;
-let lastStage = 0;
 
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -104,14 +103,19 @@ function showCart(data) {
   const box = $("cart");
   box.replaceChildren();
   const count = data.items.reduce((n, i) => n + i.quantity, 0);
-  $("cartbar").textContent = count ? `View cart: ${count} item${count > 1 ? "s" : ""}, ₹${data.total}` : following ? "Track your order" : "Cart is empty";
+  $("cartbar").textContent = count ? `View cart: ${count} item${count > 1 ? "s" : ""}, ₹${data.total}` : following.size ? "Track your order" : "Cart is empty";
   if (!data.items.length) {
     box.append(h("div", { class: "empty-plate" }, art("thali", 96),
       h("p", { class: "empty" }, "Your plate is empty. Ask Genie for something.")));
     return;
   }
-  box.append(h("p", { class: "fine" }, `${data.restaurant_name}, about ${data.eta_minutes} min`));
-  for (const item of data.items) {
+  let shown = "";
+  for (const item of [...data.items].sort((a, b) => a.restaurant_id.localeCompare(b.restaurant_id))) {
+    if (item.restaurant_id !== shown) {
+      shown = item.restaurant_id;
+      const group = data.groups.find((g) => g.restaurant_id === shown);
+      box.append(h("p", { class: "shop" }, h("b", {}, item.restaurant_name), `${group.eta_minutes} min`));
+    }
     const change = (n) => () => setQuantity(item.dish_id, n);
     box.append(h("div", { class: "cart-line" },
       h("span", { class: "named" }, art(item.name, 36), item.name), h("b", {}, `₹${item.line_total}`),
@@ -156,18 +160,22 @@ async function setQuantity(dishId, quantity) {
 function showOrder(order) {
   $("order-card").hidden = false;
   const at = STAGES.findIndex(([key]) => key === order.status);
-  const box = $("order");
+  let box = $(`order-${order.order_id}`);
+  if (!box) {
+    box = h("div", { class: "order-box", id: `order-${order.order_id}` });
+    $("order").prepend(box);
+  }
   box.replaceChildren(h("p", { class: "fine" },
     `#${order.order_id} from ${order.restaurant_name}, ₹${order.total}, to ${order.address}`));
   if (order.status === "CANCELLED") box.append(h("p", { class: "warning" }, "Cancelled"));
   else {
     // The scooter drives from where it was to the new stage.
-    const from = Math.min(lastStage, at);
-    lastStage = at;
+    const from = Math.min(following.get(order.order_id) ?? 0, at);
+    following.set(order.order_id, at);
     box.append(h("div", { class: "road", style: `--from:${from / 4};--to:${at / 4}`, "aria-hidden": "true" },
       h("img", { src: "/static/art/scooter.svg", alt: "", width: 56, height: 40 })));
     box.append(h("ol", { class: "track" }, ...STAGES.map(([, label], i) =>
-    h("li", { class: i < at || order.status === "DELIVERED" ? "done" : i === at ? "now" : "", "aria-current": i === at ? "step" : null }, label))));
+      h("li", { class: i < at || order.status === "DELIVERED" ? "done" : i === at ? "now" : "", "aria-current": i === at ? "step" : null }, label))));
   }
   if (order.can_cancel) box.append(h("button", { type: "button", class: "secondary", onclick: async () => {
     try { showOrder(await getJson(`/api/orders/${order.order_id}/cancel`, { method: "POST" })); }
@@ -177,11 +185,11 @@ function showOrder(order) {
 }
 
 async function follow(orderId) {
-  if (following === orderId) return;
-  following = orderId;
+  if (following.has(orderId)) return;
+  following.set(orderId, 0);
   try {
     await readEvents(await api(`/api/orders/${orderId}/stream`), (event) => {
-      if (following === orderId) showOrder(event.order);
+      if (following.has(orderId)) showOrder(event.order);
     });
   } catch { /* the order is safe on the server; reloading the page follows it again */ }
 }
@@ -278,6 +286,7 @@ function handle(event) {
       retirePreviews();
       showCart({ items: [], total: 0 });
       follow(event.order.order_id);
+      for (const other of event.order.more_orders || []) follow(other.order_id);
     }
   }
 }
@@ -297,6 +306,7 @@ async function showUsual() {
 async function send(text) {
   text = text.trim();
   if (!text || busy) return;
+  showTab("genie"); // the reply and the receipt appear in the chat
   busy = true;
   $("send").disabled = true;
   $("samples").hidden = true;
@@ -334,7 +344,7 @@ function showLanding() {
 function signOut() {
   localStorage.removeItem("token");
   token = null;
-  following = null;
+  following.clear();
   location.reload();
 }
 
@@ -406,11 +416,13 @@ $("new-chat-btn").addEventListener("click", async () => {
   try {
     await api("/api/chat", { method: "DELETE" });
     pinned = null;
-    following = null; // stops the old order from drawing itself again
-    lastStage = 0;
+    following.clear(); // stops old orders from drawing themselves again
+    $("order").replaceChildren();
     $("order-card").hidden = true;
     $("message").value = "";
     closeSheet();
+    showTab("genie");
+    await askAllergies();
     await showApp();
   } catch (error) { problem(error.message); }
 });
@@ -460,13 +472,15 @@ async function startDemo(message) {
   try {
     useToken(await getJson("/api/demo", { method: "POST" }));
     await showApp();
+    await askAllergies();
+    await showApp();
     if (message) send(message);
   } catch (error) { $("landing-error").textContent = error.message; }
   button.disabled = false;
   button.textContent = "Try demo";
 }
 
-for (const row of document.querySelectorAll(".cravings"))
+for (const row of document.querySelectorAll(".cravings[data-start]"))
   for (const [label, kind, message] of CRAVINGS)
     row.append(h("button", { type: "button", class: "craving", onclick: () =>
       (row.dataset.start === "demo" ? startDemo(message) : send(message)) },
