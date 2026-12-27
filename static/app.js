@@ -126,7 +126,7 @@ function showCart(data) {
       item.blocked_reasons.length ? h("span", { class: "warning" }, item.blocked_reasons.includes("ALLERGEN_BLOCKED") ? "Contains one of your allergens" : "Does not fit your diet") : null));
   }
   box.append(h("div", { class: "line total" }, h("span", {}, "Total"), h("span", {}, `₹${data.total}`)),
-    h("button", { type: "button", class: "primary", onclick: () => { closeSheet(); send("Preview my order"); } }, "Review order"));
+    h("button", { type: "button", class: "primary", onclick: reviewOrder }, "Review order"));
 }
 
 // Old previews are dead once the cart changes: their confirmation id no longer works.
@@ -256,6 +256,15 @@ function decided(trace, total) {
   add(h("details", { class: "decided" },
     h("summary", {}, `How Genie decided: ${trace.length} step${trace.length > 1 ? "s" : ""}, ${seconds(total)}`),
     h("ol", {}, ...rows)));
+}
+
+// The receipt straight from the server. No model needed to check a cart.
+async function reviewOrder() {
+  closeSheet();
+  showTab("genie");
+  pinned = null;
+  try { receipt(await getJson("/api/orders/preview", { method: "POST" })); }
+  catch (error) { problem(error.message); }
 }
 
 async function confirmOrder(preview, button) {

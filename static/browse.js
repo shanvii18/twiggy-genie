@@ -100,8 +100,7 @@ async function loadOrders() {
       h("small", {}, `#${o.order_id}, ₹${o.total}, ${o.status.replaceAll("_", " ").toLowerCase()}`)),
     h("button", { type: "button", class: "secondary", onclick: async () => {
       for (const item of o.items) if (!(await setQuantity(item.dish_id, item.quantity))) return;
-      showTab("genie");
-      send("Preview my order");
+      reviewOrder();
     } }, "Reorder"))));
 }
 
