@@ -8,13 +8,15 @@ language model is wrong or tricked. The same rules serve the web page, the REST 
 - **Live link:** https://twiggy-genie-rtmg.onrender.com (free hosting: the first visit after a quiet spell can take about a minute)
 - **Built with:** FastAPI, MCP (Streamable HTTP), Postgres, Gemini, plain HTML/CSS/JS
 
-| On a phone | The safety receipt | A trick being refused |
+| On a phone | Allergies are asked first | One receipt for two restaurants |
 |---|---|---|
-| ![Landing page on a phone](docs/screenshots/phone-1-landing.png) | ![Safety receipt](docs/screenshots/phone-3-receipt.png) | ![Refused attack](docs/screenshots/desk-5-trick.png) |
+| ![Landing page on a phone](docs/screenshots/phone-1-landing.png) | ![Allergy question](docs/screenshots/phone-2-allergy.png) | ![Safety receipt](docs/screenshots/phone-3-receipt.png) |
+
+![Restaurants with cuisines, filters and menus](docs/screenshots/desk-1-restaurants.png)
 
 ![Attack Lab: each attack shows the real call and the error that refused it](docs/screenshots/desk-6-attack-lab.png)
 
-The screenshots were taken in basic mode (no AI model key), which shows a yellow banner.
+The screenshots were taken on the live site.
 
 ## Try it in 30 seconds
 
