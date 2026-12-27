@@ -240,9 +240,9 @@ async function follow(orderId) {
 function options(dishes) {
   if (!dishes.length) return;
   const shown = new Set(); // each photo once; the numbers stay as Genie knows them
-  const cards = dishes.map((d, i) => ({ d, i, src: fresh(d, shown) })).filter((c) => c.src);
+  const cards = dishes.map((d, i) => ({ d, i, src: fresh(d, shown) })); // no unused photo: a card without one
   add(h("div", { class: "options" }, ...cards.map(({ d, i, src }) => h("article", { class: "pick" },
-    h("div", { class: "pick-photo" }, h("img", { src, alt: "" }), h("span", { class: "rating" }, `${d.rating} ★`)),
+    src ? h("div", { class: "pick-photo" }, h("img", { src, alt: "" }), h("span", { class: "rating" }, `${d.rating} ★`)) : null,
     h("div", { class: "pick-body" },
       h("b", {}, `${i + 1}. ${d.name}`),
       h("span", {}, d.cuisine ? `${d.restaurant}, ${d.cuisine}` : d.restaurant),
