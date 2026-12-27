@@ -62,6 +62,8 @@ class RequestLog:
         async def send_with_id(message):
             if message["type"] == "http.response.start":
                 status[0] = message["status"]
+                if scope["path"].startswith(("/static/photos/", "/static/dishes/", "/static/art/")):
+                    message["headers"] = [*message["headers"], (b"cache-control", b"public, max-age=86400")]
                 message["headers"] = [*message["headers"], (b"x-request-id", request_id.encode())]
             await send(message)
 

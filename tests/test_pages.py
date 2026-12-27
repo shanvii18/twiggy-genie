@@ -66,3 +66,8 @@ def test_every_dish_photo_exists_and_is_credited():
     for slug in slugs:
         assert (STATIC / "dishes" / f"{slug}.jpg").is_file(), slug
         assert f"dishes/{slug}.jpg" in credits, slug
+
+
+def test_pictures_are_cached_and_pages_are_not(client):
+    assert "max-age" in client.get("/static/photos/thali.jpg").headers["cache-control"]
+    assert "max-age" not in client.get("/static/app.js").headers.get("cache-control", "")
