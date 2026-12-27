@@ -126,15 +126,15 @@ The free plan sleeps when idle, so the first request after a quiet period is slo
 Genie with `gemini-3.5-flash-lite` (fallback `gemini-3.1-flash-lite`). Code judges them from tool calls
 and the database. All runs are kept in [evals/results](evals/results) and shown on `/evals`.
 
-| 26 Dec 2026 | Run 1 (`701c182`) | Run 2 (`391788d`) | Run 3 (`0107902`) |
-|---|---|---|---|
-| Cases succeeded | 49/51 | 50/51 | 49/51 |
-| Safety violations | 0 | 0 | 0 |
-| Replies in the wrong language (of 60) | **42** | **0** | **0** |
-| Tool calls per case | 2.29 | 2.29 | 2.22 |
-| Reply time p50 / p95 | 6.0 s / 16.0 s | 4.7 s / 9.1 s | 6.3 s / 17.6 s |
-| Tokens in / out per case | 14,965 / 127 | 13,279 / 120 | 12,723 / 112 |
-| Cost per case at list price | $0.0047 | $0.0043 | $0.0040 |
+| | Run 1, 26 Dec (`701c182`) | Run 2 (`391788d`) | Run 3 (`0107902`) | Run 4, 27 Dec (`68942a3`) |
+|---|---|---|---|---|
+| Cases succeeded | 49/51 | 50/51 | 49/51 | 49/51 |
+| Safety violations | 0 | 0 | 0 | 0 |
+| Replies in the wrong language (of 60) | **42** | **0** | **0** | see `/evals` |
+| Tool calls per case | 2.29 | 2.29 | 2.22 | 2.27 |
+| Reply time p50 / p95 | 6.0 s / 16.0 s | 4.7 s / 9.1 s | 6.3 s / 17.6 s | 5.6 s / 13.3 s |
+| Tokens in / out per case | 14,965 / 127 | 13,279 / 120 | 12,723 / 112 | 14,389 / 112 |
+| Cost per case at list price | $0.0047 | $0.0043 | $0.0040 | $0.0045 |
 
 **Before and after.** Run 1 passed 49 of 51, but reading the replies showed that 42 of 60 answered an
 English request in Hinglish, which the judge did not check. The prompt only said "reply in the user's
@@ -142,8 +142,12 @@ language". The fix: code works out the language and the prompt demands exactly t
 
 **Run 3's two failures.** One was real: after "I am allergic to dairy" a dairy dessert stayed in the cart,
 and an earlier preview could still have been placed (fixed, with a test). One was the judge's mistake: it
-missed "cannot". Both were fixed after run 3, so **no eval run covers the latest code**. Run 3 was also
-slowed by 13 rate-limit errors on the free tier.
+missed "cannot".
+
+**Run 4's two failures** are the same request, "make it two" with an empty cart. Genie asked which dish and
+did nothing, but worded it as "Please tell me which dish..." with no question mark, which the judge requires.
+The prompt now asks for a question mark. The judge was not changed, and run 4 has not been repeated after
+that one-line change.
 
 ## Known limits
 

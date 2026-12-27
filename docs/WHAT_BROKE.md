@@ -86,3 +86,18 @@
   because removing was always allowed.
 - **Fix:** the model can remove a dish only if the user's words ask for a change or the user says yes to
   replacing. After a restaurant conflict it gets no more tools and has to ask. Two tests.
+
+## 27 Dec: Genie offered pizza, which the app does not sell
+
+- **Symptom:** on the live site, "something nice" was answered with "warm north Indian curries or perhaps a
+  cheesy pizza?". The dataset has no pizza.
+- **Cause:** the prompt did not say which cuisines exist, so the model filled the gap from general knowledge.
+- **Fix:** the prompt lists the eight cuisines and forbids offering anything no tool result showed. This is
+  an instruction to the model, not a code guarantee.
+
+## 27 Dec: one photo stood in for many dishes
+
+- **Symptom:** rasmalai and fruit custard showed gulab jamun; medu vada showed the idli photo.
+- **Cause:** photos were chosen by dish family (sweet, idli) instead of by dish.
+- **Fix:** one photo per dish name. Downloads that showed the wrong thing were left out after looking at them.
+
