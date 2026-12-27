@@ -5,7 +5,7 @@ import uuid
 
 import pytest
 
-from app.genie import constraints, guard, routes
+from app.genie import constraints, guard, moods, routes
 from app.genie.llm import GeminiLLM, ModelUnavailable, for_model, to_reply
 
 from .helpers import dish
@@ -464,3 +464,46 @@ def test_the_yes_button_places_the_previewed_order_once_without_the_model(client
     assert client.get("/api/chat", headers=user).json()["last_order_id"] == first.json()["order_id"]
     again = client.post("/api/chat/confirm", json=body, headers=user)
     assert again.json()["code"] == "CONFIRMATION_INVALID"
+
+
+# ---------- moods and surprises, decided by code ----------
+
+
+def web_user(client):
+    return {"Authorization": f"Bearer {client.post('/api/demo').json()['token']}"}
+
+
+@pytest.mark.parametrize("message,mood", [
+    ("I am really feeling sad and low, order something for me", "low"),
+    ("Mood thoda off hai, kuch mangwa do", "low"),
+    ("Aap choose karo", "surprise"), ("surprise me", "surprise"),
+    ("something low spice", None), ("a low calorie salad", None), ("paneer under 300", None),
+])
+def test_moods_are_read_from_the_words(message, mood):
+    assert moods.kind(message) == mood
+
+
+def test_a_low_mood_offers_two_choices_and_adds_nothing(client, model):
+    user = web_user(client)
+    events = say(client, user, "I am feeling low today")
+    choices = next(e for e in events if e["type"] == "choices")["choices"]
+    assert len(choices) == 2 and not cart_of(client, user)["items"]
+
+
+def test_surprise_previews_a_safe_dish_and_orders_nothing(client, model):
+    user = web_user(client)
+    events = say(client, user, "Surprise me, I am allergic to dairy")
+    preview = next(e["preview"] for e in events if e["type"] == "preview")
+    assert all(check["ok"] for check in preview["receipt"]), preview["receipt"]
+    assert any("dairy" in check["label"].lower() for check in preview["receipt"])
+    assert not orders(events)
+    # The pick waits for a yes like any other preview.
+    model.script = [tool("place_order", confirmation_id=preview["confirmation_id"]), text("Placed.")]
+    assert orders(say(client, user, "yes"))
+
+
+def test_test_tokens_are_not_given_mood_replies(client, new_user, model):
+    model.script = [text("What would you like?")]
+    events = say(client, new_user(), "surprise me")
+    assert not tools_in(events) and not any(e["type"] == "preview" for e in events)
+

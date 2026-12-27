@@ -11,7 +11,7 @@ from .. import services
 from ..config import LLM_DAILY_CALL_CAP
 from ..mcp_client import mcp_session
 from ..models import Conversation, LlmUsage, User
-from . import constraints, guard, timeline
+from . import constraints, guard, moods, timeline
 from .llm import ModelUnavailable
 
 MAX_TOOL_CALLS = 8
@@ -240,12 +240,36 @@ async def run_turn(app, db: Session, llm, user: User, token: str, message: str):
                     text=f"Removed {item['name']} from your cart: {problem}.",
                 )
                 yield {"type": "cart", "cart": result}
+            async def use(name: str, arguments: dict, show: bool = True):
+                """One tool call chosen by code: same guard, same MCP server, same events."""
+                stats["tool_calls"] += 1
+                clock = time.monotonic()
+                args, result = guard.before_call(state, name, arguments)
+                if result is None:
+                    response = await mcp.call_tool(name, args)
+                    result = (_tool_error(response.content[0].text) if response.is_error
+                              else guard.after_call(state, name, response.structured_content))
+                event = _tool_event(name, args, result, _ms(clock), arguments)
+                # A search the user did not ask to see is reported, but draws no cards.
+                yield event if show else {**event, "quiet": True}
+                if "code" not in result:
+                    for screen in screen_events(name, result):
+                        yield screen
+
+            # Moods and surprises are handled by code, for web visitors only.
+            mood = moods.kind(message) if services.may_mix(user) else None
+            if mood:
+                state["ask_first"] = False
+                async for event in moods.answer(mood, state, user.budget or 500, use):
+                    if event["type"] == "text":
+                        said.append(event["text"])
+                    yield event
             context = {"state": state, "message": message}
             # Too vague to choose anything: give the model no tools, so it can only ask.
             if constraints.is_vague(message) and llm.__class__.__name__ != "BasicLLM":
                 tools = []
             unseen_cart = False  # a dish was added and not previewed yet
-            while True:
+            while not mood:
                 if llm.__class__.__name__ != "BasicLLM" and not take_model_call(db):
                     said.append("Genie has reached today's AI limit. Your cart is safe, try tomorrow.")
                     yield {"type": "text", "text": said[-1]}
